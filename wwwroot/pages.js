@@ -86,7 +86,7 @@ function renderHero(el, o) {
 
 /* ---------- Vue d'ensemble ---------- */
 Pages.overview = {
-  title: 'Vue d\'ensemble', group: 'Surveillance', icon: 'home',
+  title: t('page.overview'), group: t('grp.monitoring'), icon: 'home',
   async mount(root) {
     const tiles = {
       cpu: tile('Processeur'), ram: tile('Mémoire'), net: tile('Réseau'), rps: tile('Requêtes web'),
@@ -176,7 +176,7 @@ Pages.overview = {
 
 /* ---------- Trafic web ---------- */
 Pages.traffic = {
-  title: 'Trafic web', group: 'Surveillance', icon: 'traffic',
+  title: t('page.traffic'), group: t('grp.monitoring'), icon: 'traffic',
   async mount(root) {
     let minutes = 60, filter = '', paused = false, rows = [];
     const tiles = { total: tile('Requêtes'), visitors: tile('Visiteurs (IP)'), data: tile('Données envoyées'), e4: tile('Erreurs client (4xx)'), e5: tile('Erreurs serveur (5xx)') };
@@ -250,7 +250,7 @@ Pages.traffic = {
 
 /* ---------- Connexions ---------- */
 Pages.connections = {
-  title: 'Connexions réseau', group: 'Surveillance', icon: 'plug',
+  title: t('page.connections'), group: t('grp.monitoring'), icon: 'plug',
   async mount(root) {
     let filter = '', mode = 'ÉTABLI', list = [];
     const top = h('div'), all = h('div'), nics = h('div');
@@ -300,7 +300,7 @@ Pages.connections = {
 
 /* ---------- Processus ---------- */
 Pages.processes = {
-  title: 'Processus', group: 'Surveillance', icon: 'cpu',
+  title: t('page.processes'), group: t('grp.monitoring'), icon: 'cpu',
   async mount(root) {
     let list = [], filter = '', sort = 'cpu';
     const out = h('div');
@@ -330,7 +330,7 @@ Pages.processes = {
 
 /* ---------- Sécurité ---------- */
 Pages.security = {
-  title: 'Sécurité et attaques', group: 'Protection', icon: 'shield',
+  title: t('page.security'), group: t('grp.protection'), icon: 'shield',
   async mount(root) {
     const tiles = { attacks: tile('Menaces détectées'), bans: tile('Adresses bannies'), logins: tile('Échecs de connexion Windows'), auto: tile('Bannissement automatique') };
     const attackers = h('div'), events = h('div'), bans = h('div'), logins = h('div'), note = h('p', { class: 'muted' });
@@ -403,7 +403,7 @@ function scoreRing(score, level) {
 }
 
 Pages.audit = {
-  title: 'Audit de sécurité', group: 'Protection', icon: 'check',
+  title: t('page.audit'), group: t('grp.protection'), icon: 'check',
   async mount(root) {
     const out = h('div', { class: 'stack' });
     const show = report => {
@@ -454,7 +454,7 @@ async function editFile(root, path, onSaved) {
 }
 
 Pages.xampp = {
-  title: 'XAMPP', group: 'Administration', icon: 'server',
+  title: t('page.xampp'), group: t('grp.admin'), icon: 'server',
   async mount(root) {
     const list = h('div', { class: 'stack' }), info = h('p', { class: 'muted' }), test = h('div');
     root.append(
@@ -490,7 +490,7 @@ Pages.xampp = {
 
 /* ---------- Services Windows ---------- */
 Pages.services = {
-  title: 'Services Windows', group: 'Administration', icon: 'layers',
+  title: t('page.services'), group: t('grp.admin'), icon: 'layers',
   async mount(root) {
     let list = [], filter = '';
     const out = h('div');
@@ -519,7 +519,7 @@ Pages.services = {
 
 /* ---------- Sites ---------- */
 Pages.sites = {
-  title: 'Sites web', group: 'Administration', icon: 'globe',
+  title: t('page.sites'), group: t('grp.admin'), icon: 'globe',
   async mount(root) {
     const grid = h('div', { class: 'grid' }), renew = h('div', { class: 'stack' });
     const url = h('input', { placeholder: 'https://mon-autre-site.fr', class: 'grow', 'aria-label': 'Adresse d\'un site' });
@@ -564,7 +564,7 @@ Pages.sites = {
 
 /* ---------- Réseau local ---------- */
 Pages.lan = {
-  title: 'Réseau local', group: 'Réseau', icon: 'net',
+  title: t('page.lan'), group: t('grp.network'), icon: 'net',
   async mount(root) {
     const info = h('span', { class: 'muted' }), devices = h('div'), output = h('pre', { hidden: true });
     const host = h('input', { placeholder: 'Adresse ou nom (ex. 192.168.1.1, google.fr)', class: 'grow', 'aria-label': 'Cible' });
@@ -615,7 +615,7 @@ const TEXT_EXT = /\.(php|phtml|html?|css|js|mjs|json|txt|md|xml|ini|conf|cfg|hta
 const filesState = { root: null, path: '' };
 
 Pages.files = {
-  title: 'Fichiers du serveur', group: 'Administration', icon: 'folder',
+  title: t('page.files'), group: t('grp.admin'), icon: 'folder',
   async mount(root) {
     const roots = await api('/api/files/roots');
     if (!roots.length) { root.append(card('', h('div', { class: 'empty' }, 'Aucun dossier accessible : XAMPP introuvable.'))); return; }
@@ -735,7 +735,7 @@ Pages.files = {
 
 /* ---------- Sauvegardes ---------- */
 Pages.backups = {
-  title: 'Sauvegardes', group: 'Administration', icon: 'archive',
+  title: t('page.backups'), group: t('grp.admin'), icon: 'archive',
   async mount(root) {
     const status = h('div'), list = h('div'), form = h('div');
     const run = button('Sauvegarder maintenant', b => act('/api/backups/run', {}, b), 'primary');
@@ -783,7 +783,7 @@ Pages.backups = {
 
 /* ---------- MySQL ---------- */
 Pages.mysql = {
-  title: 'Base de données', group: 'Administration', icon: 'db',
+  title: t('page.database'), group: t('grp.admin'), icon: 'db',
   async mount(root) {
     const out = h('div', { class: 'stack' });
     root.append(out);
@@ -816,7 +816,7 @@ Pages.mysql = {
 
 /* ---------- Journaux Windows ---------- */
 Pages.events = {
-  title: 'Journaux Windows', group: 'Suivi', icon: 'list',
+  title: t('page.logs'), group: t('grp.tracking'), icon: 'list',
   async mount(root) {
     const out = h('div');
     root.append(card('Erreurs système des dernières 24 heures', out));
@@ -832,7 +832,7 @@ Pages.events = {
 
 /* ---------- Alertes ---------- */
 Pages.alerts = {
-  title: 'Alertes', group: 'Suivi', icon: 'bell',
+  title: t('page.alerts'), group: t('grp.tracking'), icon: 'bell',
   async mount(root) {
     const out = h('div');
     root.append(h('div', { class: 'row' },
@@ -846,7 +846,7 @@ Pages.alerts = {
 
 /* ---------- Historique des actions ---------- */
 Pages.history = {
-  title: 'Historique des actions', group: 'Suivi', icon: 'clock',
+  title: t('page.history'), group: t('grp.tracking'), icon: 'clock',
   async mount(root) {
     const out = h('div');
     root.append(card('', out));
@@ -867,7 +867,7 @@ Pages.history = {
 /* ---------- Console ---------- */
 const consoleState = { output: '', history: [] };
 Pages.console = {
-  title: 'Console à distance', group: 'Outils', icon: 'term',
+  title: t('page.console'), group: t('grp.tools'), icon: 'term',
   async mount(root) {
     const out = h('div', { class: 'stack' });
     root.append(out);
@@ -922,7 +922,7 @@ Pages.console = {
 
 /* ---------- Réglages ---------- */
 Pages.settings = {
-  title: 'Réglages', group: 'Outils', icon: 'sliders',
+  title: t('page.settings'), group: t('grp.tools'), icon: 'sliders',
   async mount(root) {
     const x = await api('/api/settings');
     const input = (value, attrs = {}) => h('input', { ...attrs, value: value ?? '' });
