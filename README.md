@@ -84,6 +84,36 @@ Vigie est une application **client / agent** pensée pour rester strictement pri
 - Le client reste connecté en flux continu (*server-sent events*) : les graphiques et compteurs
   bougent en direct, sans sonder le serveur en boucle.
 
+## Configurer ses sites
+
+Vigie n'a pas de liste de sites à remplir à la main : la page **Sites web** lit directement la
+configuration Apache (XAMPP) du serveur.
+
+- **Sites déjà hébergés sur le serveur** : dès qu'un vhost existe dans la configuration Apache
+  (`httpd-vhosts.conf`), il apparaît automatiquement dans la page avec son statut HTTP, son temps de
+  réponse, sa disponibilité sur la durée et l'état de son certificat HTTPS. Rien à faire côté Vigie.
+  Si le dossier XAMPP n'est pas détecté automatiquement, tu peux l'indiquer à la main dans
+  **Réglages → Dossier XAMPP**.
+- **N'importe quel autre site, même hors de ce serveur** : en bas de la page Sites web, un champ
+  libre permet de saisir une URL (`https://mon-autre-site.fr`) et de cliquer sur **« Surveiller ce
+  site »**. Il s'ajoute immédiatement au suivi, et un bouton **« Retirer »** permet de l'enlever à
+  tout moment.
+- **Certificats HTTPS** : si win-acme ou certbot est installé sur le serveur, un bouton
+  **« Renouveler le certificat »** apparaît directement sur la page (il redémarre Apache après coup,
+  donc une confirmation par mot de passe est demandée). Sinon, Vigie indique comment installer
+  win-acme.
+- **Accès aux fichiers et sauvegardes d'autres dossiers** (par exemple un site qui ne vit pas sous
+  `htdocs`) : ils se déclarent dans **Réglages → Dossiers supplémentaires accessibles**, un dossier
+  par ligne — ils deviennent alors visibles dans les pages Fichiers du serveur et Sauvegardes.
+
+## Langue de l'interface
+
+L'interface détecte automatiquement la langue du navigateur (`navigator.language`) : français si le
+poste est configuré en français, **anglais dans tous les autres cas**. Le mécanisme vit dans
+[`wwwroot/i18n.js`](wwwroot/i18n.js) — un dictionnaire par langue plus une fonction `t(clé)` — et ne
+dépend d'aucun service externe. Ajouter une langue revient à copier le dictionnaire `en` et à le
+traduire.
+
 ## Sécurité, par construction
 
 - Aucune fonctionnalité n'est accessible depuis Internet : Vigie refuse tout ce qui n'arrive pas du
