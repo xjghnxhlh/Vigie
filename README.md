@@ -16,9 +16,13 @@ Live monitoring, attack blocking and administration for Windows + XAMPP. Local n
 ![Dependencies](https://img.shields.io/badge/interface-zero%20dependencies-2ea44f)
 [![License](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Try the demo](#try-it-in-10-seconds) · [How it works](#how-it-works) · [Build](#build-it-yourself-in-english-or-french) · [FAQ](#faq)
+[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Watch the video](https://www.youtube.com/watch?v=WUv8QILIIJY) · [Try the demo](#try-it-in-10-seconds) · [How it works](#how-it-works) · [Build](#build-it-yourself-in-english-or-french) · [FAQ](#faq)
 
 <img src="assets/overview-dark.png" width="900" alt="Vigie overview: CPU, memory, network, web requests, attacks and issues to fix">
+
+<a href="https://www.youtube.com/watch?v=WUv8QILIIJY"><img src="assets/video.jpg" width="640" alt="Video: a guided tour of Vigie"></a>
+
+▶ [**Watch the guided tour on YouTube**](https://www.youtube.com/watch?v=WUv8QILIIJY) · 3 minutes, every page of the menu
 
 </div>
 

@@ -15,9 +15,13 @@ Surveillance en direct, blocage des attaques et administration pour Windows + XA
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%20%7C%2011%20%7C%20Server-0067c0)
 [![Licence](https://img.shields.io/badge/licence-MIT-informational)](LICENSE)
 
-[**Télécharger en français**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [Essayer la démo](#essayer-en-10-secondes) · [Comment ça marche](#comment-ça-marche) · [Compiler](#compiler-toi-même-en-français-ou-en-anglais) · [FAQ](#faq)
+[**Télécharger en français**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [Voir la vidéo](https://www.youtube.com/watch?v=WUv8QILIIJY) · [Essayer la démo](#essayer-en-10-secondes) · [Comment ça marche](#comment-ça-marche) · [Compiler](#compiler-toi-même-en-français-ou-en-anglais) · [FAQ](#faq)
 
 <img src="assets/fr/overview-dark.png" width="900" alt="Vue d'ensemble de Vigie : processeur, mémoire, réseau, requêtes web, attaques et points à traiter">
+
+<a href="https://www.youtube.com/watch?v=WUv8QILIIJY"><img src="assets/video.jpg" width="640" alt="Vidéo : visite guidée de Vigie"></a>
+
+▶ [**Voir la visite guidée sur YouTube**](https://www.youtube.com/watch?v=WUv8QILIIJY) · 3 minutes, toutes les pages du menu, en anglais
 
 </div>
 
