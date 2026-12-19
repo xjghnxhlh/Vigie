@@ -1,7 +1,7 @@
 // Opens the interface in headless Edge, then takes screenshots or checks every page for JavaScript errors.
 // Uses the demo server, or a running agent with --base.
-// Usage: node tools/preview/screenshots.js [outDir]
-//        node tools/preview/screenshots.js --check [--base https://127.0.0.1:9443 --cookie name=value]
+// Usage: node tools/preview/screenshots.js [outDir] [--fr]
+//        node tools/preview/screenshots.js --check [--fr] [--base https://127.0.0.1:9443 --cookie name=value]
 'use strict';
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -13,7 +13,7 @@ const option = name => { const i = args.indexOf(name); return i < 0 ? null : arg
 const agent = option('--base'), cookie = option('--cookie');
 const base = agent || 'http://127.0.0.1:9601';
 const check = args.includes('--check');
-const outDir = path.resolve(args.find(a => !a.startsWith('--')) || 'assets');
+const outDir = path.resolve(args.find(a => !a.startsWith('--')) || (args.includes('--fr') ? 'assets/fr' : 'assets'));
 const BROWSER = process.env.BROWSER_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
 const PAGES = ['overview', 'traffic', 'connections', 'processes', 'security', 'audit', 'xampp', 'services', 'sites', 'lan', 'files', 'backups', 'mysql', 'events', 'alerts', 'history', 'console', 'settings'];
@@ -78,7 +78,7 @@ async function until(what, test) {
     if (check) {
       for (const page of PAGES) {
         await open(page, 'light');
-        const problem = await evaluate("[...document.querySelectorAll('.toast.error-toast')].map(t => t.innerText).join(' | ') || [...document.querySelectorAll('#page h2, #page h3')].filter(t => t.textContent === 'Error').map(t => t.parentElement.innerText).join(' | ')");
+        const problem = await evaluate("[...document.querySelectorAll('.toast.error-toast')].map(t => t.innerText).join(' | ') || [...document.querySelectorAll('#page h2, #page h3')].filter(t => ['Error', 'Erreur'].includes(t.textContent)).map(t => t.parentElement.innerText).join(' | ')");
         if (problem) errors.push(problem);
         failed ||= errors.length > 0;
         console.log(`${errors.length ? 'FAIL' : 'ok  '} ${page}${errors.map(e => '\n       ' + e).join('')}`);

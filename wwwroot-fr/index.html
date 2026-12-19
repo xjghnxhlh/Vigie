@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3">
+<title>Vigie</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="login-card">
+    <div class="logo"><img src="/icon.svg" alt="" width="48" height="48"></div>
+    <h1>Vigie</h1>
+    <p id="login-machine" class="muted"></p>
+    <label>Compte Windows du serveur<input id="login-user" name="username" autocomplete="username" placeholder="ex. SERVER" spellcheck="false"></label>
+    <label>Mot de passe<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+    <label id="login-code-row" hidden>Code à 6 chiffres<input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="btn primary" type="submit">Se connecter</button>
+    <p class="muted hint">Le même compte que pour le Bureau à distance.</p>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <nav id="nav" aria-label="Pages"></nav>
+  <div class="main">
+    <div id="offline" class="offline" hidden>Connexion au serveur perdue — nouvelle tentative…</div>
+    <header id="top">
+      <div class="titles">
+        <span id="crumb" class="crumb"></span>
+        <h1 id="title"></h1>
+      </div>
+      <div class="tools">
+        <div id="live" class="live"></div>
+        <button id="search-btn" class="search-btn" type="button" aria-label="Rechercher une page ou une action"></button>
+      </div>
+    </header>
+    <main id="page"></main>
+  </div>
+</div>
+
+<footer id="statusbar" class="statusbar" hidden>
+  <span class="sb-item"><i class="pulse"></i><span id="sb-conn">Connecté</span></span>
+  <span class="sb-item" id="sb-host"></span>
+  <span class="sb-spacer"></span>
+  <span class="sb-item" id="sb-refresh"></span>
+  <span class="sb-item end" id="sb-ver"></span>
+</footer>
+
+<div id="toasts" role="status"></div>
+<div id="tooltip" hidden></div>
+<script src="/app.js"></script>
+<script src="/pages.js"></script>
+</body>
+</html>

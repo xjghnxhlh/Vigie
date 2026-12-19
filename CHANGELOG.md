@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0-fr — 2026-12-19
+
+The French version of 1.2.0, with the same features. See the [French documentation](README.fr.md).
+
+- `VigieServeur.exe` and `Vigie.exe` in French, updated to 1.2.0
+- The client no longer comes with a preset server address from a real network
+- You can switch between English and French on the same server: password, settings and bans are kept
+- `wwwroot-fr/`, `build.ps1 -Language fr` and a French demo (`--fr`)
+
 ## 1.2.0 — 2026-12-19
 
 The first release where the downloads themselves are in English.

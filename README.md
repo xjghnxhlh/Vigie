@@ -8,6 +8,8 @@
 
 Live monitoring, attack blocking and administration for Windows + XAMPP. Local network only.
 
+🇬🇧 **English** · 🇫🇷 [Français](README.fr.md)
+
 [![Release](https://img.shields.io/github/v/release/xjghnxhlh/Vigie?color=0067c0)](https://github.com/xjghnxhlh/Vigie/releases/latest)
 [![CI](https://github.com/xjghnxhlh/Vigie/actions/workflows/ci.yml/badge.svg)](https://github.com/xjghnxhlh/Vigie/actions/workflows/ci.yml)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20%7C%20Server-0067c0)
@@ -19,6 +21,17 @@ Live monitoring, attack blocking and administration for Windows + XAMPP. Local n
 <img src="assets/overview-dark.png" width="900" alt="Vigie overview: CPU, memory, network, web requests, attacks and issues to fix">
 
 </div>
+
+## Which version to download
+
+Vigie comes in two languages. The features are the same.
+
+| Language | Release |
+|---|---|
+| 🇬🇧 **English** | [**v1.2.0**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0) |
+| 🇫🇷 French | [v1.2.0-fr](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [documentation en français](README.fr.md) |
+
+Files have the same names in both: take `Vigie.exe` **and** `VigieServeur.exe` from the same release.
 
 ## Why Vigie
 
@@ -116,6 +129,7 @@ If they match, click **More info**, then **Run anyway**.
 
 - **Update**: in Vigie, go to **Settings → Update Vigie** and choose the new `VigieServeur.exe`. If the new version
   does not start, the server goes back to the previous one. Then replace `Vigie.exe` on your PC.
+- **Change the language**: update in the same way with the files of the other release. Your password, settings and bans are kept.
 - **Uninstall**: run `VigieServeur.exe` on the server and choose **3**.
 </details>
 
@@ -155,7 +169,8 @@ flowchart LR
 
 | Path | Contents |
 |---|---|
-| `wwwroot/` | The whole interface: plain HTML, CSS and JavaScript |
+| `wwwroot/` | The whole interface in English: plain HTML, CSS and JavaScript |
+| `wwwroot-fr/` | The French pages. The style sheet and the icon come from `wwwroot/` |
 | `tools/preview/` | Demo server, screenshots and page checks |
 | `tools/patchres/` | [Mono.Cecil](https://github.com/jbevain/cecil) patcher that replaces the resources of a compiled .NET assembly |
 | `tools/extract_bundle.py`, `tools/rebundle.py` | Unpack and rebuild a .NET single-file executable |
@@ -168,6 +183,7 @@ the real application. It compares the agent's code before and after to prove tha
 
 ```powershell
 .\build.ps1 -Base C:\Downloads\vigie   # folder with the two released .exe files
+.\build.ps1 -Base C:\Downloads\vigie-fr -Language fr   # same thing from the French release
 ```
 
 ## FAQ

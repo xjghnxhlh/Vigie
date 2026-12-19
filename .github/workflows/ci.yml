@@ -22,9 +22,11 @@ jobs:
       - name: Syntax
         shell: bash
         run: |
-          for f in wwwroot/*.js tools/preview/*.js; do node --check "$f"; done
+          for f in wwwroot/*.js wwwroot-fr/*.js tools/preview/*.js; do node --check "$f"; done
           python -m py_compile tools/*.py
       - name: Build the patcher
         run: dotnet build tools/patchres -c Release --nologo
       - name: Open every page in a real browser
         run: node tools/preview/screenshots.js --check
+      - name: Open every French page
+        run: node tools/preview/screenshots.js --check --fr

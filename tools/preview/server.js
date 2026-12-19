@@ -1,12 +1,14 @@
 // Fake Vigie agent: serves the interface with made-up data, nothing to install.
-// Usage: node tools/preview/server.js [port] [--login]
+// Usage: node tools/preview/server.js [port] [--login] [--fr]
 // Names, addresses and MACs all come from the ranges reserved for documentation (RFC 2606, 5737, 7042).
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const root = path.join(__dirname, '..', '..', 'wwwroot');
+const french = process.argv.includes('--fr');
+// The French interface only has the files that contain text: the others come from wwwroot.
+const roots = (french ? ['wwwroot-fr', 'wwwroot'] : ['wwwroot']).map(d => path.join(__dirname, '..', '..', d));
 const port = Number(process.argv.slice(2).find(a => /^\d+$/.test(a)) || 9601);
 const loginMode = process.argv.includes('--login');
 const VERSION = '1.2.0';
@@ -176,6 +178,10 @@ const J = {
   '/api/files/trash': () => []
 };
 
+// Translates the demo values: fr.json has the common ones under "*", then the ones specific to a path.
+const words = french ? require('./fr.json') : null;
+const body = (pathname, value) => JSON.stringify(value, !words ? undefined : (_, v) => typeof v === 'string' ? words[pathname]?.[v] ?? words['*'][v] ?? v : v);
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -191,13 +197,13 @@ http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/')) {
     if (loginMode && url.pathname === '/api/me') { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"not logged in"}'); }
     if (url.pathname === '/api/history') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(history(url.searchParams.get('range') || '10m'))); }
-    if (req.method === 'POST' && !J[url.pathname]) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"message":"Demo: nothing was changed."}'); }
+    if (req.method === 'POST' && !J[url.pathname]) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(body(url.pathname, { message: 'Demo: nothing was changed.' })); }
     const fn = J[url.pathname];
     res.writeHead(fn ? 200 : 404, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(fn ? fn() : { error: 'unknown' }));
+    return res.end(body(url.pathname, fn ? fn() : { error: 'unknown' }));
   }
-  const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
-  if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }
+  const file = roots.map(r => [r, path.join(r, url.pathname === '/' ? 'index.html' : url.pathname)]).find(([r, f]) => f.startsWith(r + path.sep) && fs.existsSync(f))?.[1];
+  if (!file) { res.writeHead(404); return res.end('not found'); }
   res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   fs.createReadStream(file).pipe(res);
 }).listen(port, '127.0.0.1', () => console.log(`Vigie demo: http://127.0.0.1:${port}`));
