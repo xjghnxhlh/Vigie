@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Syntax
+        shell: bash
+        run: |
+          for f in wwwroot/*.js tools/preview/*.js; do node --check "$f"; done
+          python -m py_compile tools/*.py
+      - name: Build the patcher
+        run: dotnet build tools/patchres -c Release --nologo
+      - name: Open every page in a real browser
+        run: node tools/preview/screenshots.js --check
