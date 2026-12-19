@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,19 +15,19 @@
     <div class="logo"><img src="/icon.svg" alt="" width="48" height="48"></div>
     <h1>Vigie</h1>
     <p id="login-machine" class="muted"></p>
-    <label data-i18n="login.account"><input id="login-user" name="username" autocomplete="username" data-i18n-placeholder="login.accountPlaceholder" spellcheck="false"></label>
-    <label data-i18n="login.password"><input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
-    <label id="login-code-row" hidden data-i18n="login.code"><input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+    <label>Server Windows account<input id="login-user" name="username" autocomplete="username" placeholder="e.g. SERVER" spellcheck="false"></label>
+    <label>Password<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+    <label id="login-code-row" hidden>6-digit code<input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
     <p id="login-error" class="error" role="alert"></p>
-    <button class="btn primary" type="submit" data-i18n="login.submit"></button>
-    <p class="muted hint" data-i18n="login.hint"></p>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="muted hint">The same account as for Remote Desktop.</p>
   </form>
 </div>
 
 <div id="app" class="app" hidden>
   <nav id="nav" aria-label="Pages"></nav>
   <div class="main">
-    <div id="offline" class="offline" hidden data-i18n="status.offlineBanner"></div>
+    <div id="offline" class="offline" hidden>Lost connection to the server — retrying…</div>
     <header id="top">
       <div class="titles">
         <span id="crumb" class="crumb"></span>
@@ -35,7 +35,7 @@
       </div>
       <div class="tools">
         <div id="live" class="live"></div>
-        <button id="search-btn" class="search-btn" type="button" data-i18n-aria="search.aria"></button>
+        <button id="search-btn" class="search-btn" type="button" aria-label="Search a page or an action"></button>
       </div>
     </header>
     <main id="page"></main>
@@ -43,7 +43,7 @@
 </div>
 
 <footer id="statusbar" class="statusbar" hidden>
-  <span class="sb-item"><i class="pulse"></i><span id="sb-conn" data-i18n="status.connected"></span></span>
+  <span class="sb-item"><i class="pulse"></i><span id="sb-conn">Connected</span></span>
   <span class="sb-item" id="sb-host"></span>
   <span class="sb-spacer"></span>
   <span class="sb-item" id="sb-refresh"></span>
@@ -52,7 +52,6 @@
 
 <div id="toasts" role="status"></div>
 <div id="tooltip" hidden></div>
-<script src="/i18n.js"></script>
 <script src="/app.js"></script>
 <script src="/pages.js"></script>
 </body>

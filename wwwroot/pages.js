@@ -86,14 +86,14 @@ function renderHero(el, o) {
 
 /* ---------- Overview ---------- */
 Pages.overview = {
-  title: t('page.overview'), group: t('grp.monitoring'), icon: 'home',
+  title: 'Overview', group: 'Monitoring', icon: 'home',
   async mount(root) {
     const tiles = {
       cpu: tile('CPU'), ram: tile('Memory'), net: tile('Network'), rps: tile('Web requests'),
       attacks: tile('Attacks (24h)'), bans: tile('Banned addresses')
     };
     let range = '10m', samples = [], overview = null;
-    const load = lineChart({ series: [{ name: 'CPU', color: 'var(--s1)', get: d => d.cpu }, { name: 'Memory', color: 'var(--s2)', get: d => d.ram }], max: 100, format: v => `${Math.round(v)} %` });
+    const load = lineChart({ series: [{ name: 'CPU', color: 'var(--s1)', get: d => d.cpu }, { name: 'Memory', color: 'var(--s2)', get: d => d.ram }], max: 100, format: v => `${Math.round(v)}%` });
     const net = lineChart({ series: [{ name: 'Received', color: 'var(--s1)', get: d => d.in }, { name: 'Sent', color: 'var(--s2)', get: d => d.out }], byteScale: true, format: rate });
     const rps = lineChart({ series: [{ name: 'Requests per second', color: 'var(--s1)', get: d => d.rps }], format: v => v.toLocaleString('en-US', { maximumFractionDigits: v >= 10 ? 0 : 2 }), height: 130 });
     const charts = [load, net, rps];
@@ -110,8 +110,8 @@ Pages.overview = {
       h('option', { value: '10m' }, 'Last 10 minutes (live)'), h('option', { value: '1h' }, 'Last hour'), h('option', { value: '24h' }, 'Last 24 hours'));
     const tableButton = button('View as table', () => dialog('Measurements',
       table([
-        { label: 'Time', render: d => clock(d.t) }, { label: 'CPU', num: true, render: d => d.cpu + ' %' },
-        { label: 'RAM', num: true, render: d => d.ram + ' %' }, { label: 'Received', num: true, render: d => rate(d.in) },
+        { label: 'Time', render: d => clock(d.t) }, { label: 'CPU', num: true, render: d => d.cpu + '%' },
+        { label: 'RAM', num: true, render: d => d.ram + '%' }, { label: 'Received', num: true, render: d => rate(d.in) },
         { label: 'Sent', num: true, render: d => rate(d.out) }, { label: 'Req/s', num: true, render: d => d.rps }
       ], samples.slice(-200).reverse()), [{ label: 'Close', main: true }], true), 'small');
     const components = h('div', { class: 'stack' }), sites = h('div'), disks = h('div', { class: 'stack' }), alerts = h('div');
@@ -139,7 +139,7 @@ Pages.overview = {
       lockButton.textContent = o.lockdown ? 'Turn off lockdown mode' : 'Lockdown mode';
       lockButton.className = 'btn ' + (o.lockdown ? 'on' : '');
       live(o.sample);
-      tiles.ram.set(`${Math.round(o.sample.ram)} %`, `${bytes(o.totalMemory - o.freeMemory)} of ${bytes(o.totalMemory)}`, o.sample.ram);
+      tiles.ram.set(`${Math.round(o.sample.ram)}%`, `${bytes(o.totalMemory - o.freeMemory)} of ${bytes(o.totalMemory)}`, o.sample.ram);
       tiles.net.set(rate(o.sample.in + o.sample.out), `${o.established} established connections`);
       fill(components, o.components.length ? o.components.map(c => componentRow(c)) : h('div', { class: 'empty' }, 'XAMPP not detected.'));
       fill(sites, table([
@@ -151,15 +151,15 @@ Pages.overview = {
         const used = 100 * (d.total - d.free) / d.total, shown = Math.round(used), bar = h('i');
         bar.style.width = Math.min(100, used) + '%';
         return h('div', { class: 'disk ' + (shown >= 95 ? 'crit' : shown >= 85 ? 'warn' : '') },
-          h('div', { class: 'row' }, h('b', { class: 'grow' }, d.name.replace(/\\$/, '')), h('span', { class: 'muted' }, `${bytes(d.free)} free of ${bytes(d.total)}`), h('b', {}, `${Math.round(used)} %`)),
+          h('div', { class: 'row' }, h('b', { class: 'grow' }, d.name.replace(/\\$/, '')), h('span', { class: 'muted' }, `${bytes(d.free)} free of ${bytes(d.total)}`), h('b', {}, `${Math.round(used)}%`)),
           h('div', { class: 'meter' }, bar));
       }), h('div', { class: 'muted' }, `Up for ${duration(o.uptime)} · ${o.processCount} processes · ${o.cores} cores`));
       fill(alerts, alertRows(o.alerts));
       if (range !== '10m') await loadHistory();
     }
     function live(t) {
-      tiles.cpu.set(`${Math.round(t.cpu)} %`, '', t.cpu);
-      tiles.ram.set(`${Math.round(t.ram)} %`, overview ? `${bytes(overview.totalMemory * t.ram / 100)} of ${bytes(overview.totalMemory)}` : '', t.ram);
+      tiles.cpu.set(`${Math.round(t.cpu)}%`, '', t.cpu);
+      tiles.ram.set(`${Math.round(t.ram)}%`, overview ? `${bytes(overview.totalMemory * t.ram / 100)} of ${bytes(overview.totalMemory)}` : '', t.ram);
       tiles.net.set(rate(t.in + t.out), overview ? `${overview.established} established connections` : '');
       tiles.rps.set(t.rps.toLocaleString('en-US') + ' /s', 'average over 10 seconds');
     }
@@ -176,7 +176,7 @@ Pages.overview = {
 
 /* ---------- Web traffic ---------- */
 Pages.traffic = {
-  title: t('page.traffic'), group: t('grp.monitoring'), icon: 'traffic',
+  title: 'Web traffic', group: 'Monitoring', icon: 'traffic',
   async mount(root) {
     let minutes = 60, filter = '', paused = false, rows = [];
     const tiles = { total: tile('Requests'), visitors: tile('Visitors (IP)'), data: tile('Data sent'), e4: tile('Client errors (4xx)'), e5: tile('Server errors (5xx)') };
@@ -250,7 +250,7 @@ Pages.traffic = {
 
 /* ---------- Connections ---------- */
 Pages.connections = {
-  title: t('page.connections'), group: t('grp.monitoring'), icon: 'plug',
+  title: 'Network connections', group: 'Monitoring', icon: 'plug',
   async mount(root) {
     let filter = '', mode = 'ESTABLISHED', list = [];
     const top = h('div'), all = h('div'), nics = h('div');
@@ -300,7 +300,7 @@ Pages.connections = {
 
 /* ---------- Processes ---------- */
 Pages.processes = {
-  title: t('page.processes'), group: t('grp.monitoring'), icon: 'cpu',
+  title: 'Processes', group: 'Monitoring', icon: 'cpu',
   async mount(root) {
     let list = [], filter = '', sort = 'cpu';
     const out = h('div');
@@ -312,7 +312,7 @@ Pages.processes = {
       fill(out, table([
         { label: 'Program', sort: by('name'), render: p => [p.name, h('div', { class: 'muted break mono' }, p.path)] },
         { label: 'PID', num: true, render: p => p.pid },
-        { label: 'CPU ▾', num: true, sort: by('cpu'), render: p => p.cpu.toFixed(1) + ' %' },
+        { label: 'CPU ▾', num: true, sort: by('cpu'), render: p => p.cpu.toFixed(1) + '%' },
         { label: 'Memory ▾', num: true, sort: by('memory'), render: p => bytes(p.memory) },
         { label: 'Threads', num: true, render: p => p.threads },
         {
@@ -330,7 +330,7 @@ Pages.processes = {
 
 /* ---------- Security ---------- */
 Pages.security = {
-  title: t('page.security'), group: t('grp.protection'), icon: 'shield',
+  title: 'Security & attacks', group: 'Protection', icon: 'shield',
   async mount(root) {
     const tiles = { attacks: tile('Threats detected'), bans: tile('Banned addresses'), logins: tile('Windows login failures'), auto: tile('Automatic banning') };
     const attackers = h('div'), events = h('div'), bans = h('div'), logins = h('div'), note = h('p', { class: 'muted' });
@@ -403,7 +403,7 @@ function scoreRing(score, level) {
 }
 
 Pages.audit = {
-  title: t('page.audit'), group: t('grp.protection'), icon: 'check',
+  title: 'Security audit', group: 'Protection', icon: 'check',
   async mount(root) {
     const out = h('div', { class: 'stack' });
     const show = report => {
@@ -454,7 +454,7 @@ async function editFile(root, path, onSaved) {
 }
 
 Pages.xampp = {
-  title: t('page.xampp'), group: t('grp.admin'), icon: 'server',
+  title: 'XAMPP', group: 'Administration', icon: 'server',
   async mount(root) {
     const list = h('div', { class: 'stack' }), info = h('p', { class: 'muted' }), test = h('div');
     root.append(
@@ -490,7 +490,7 @@ Pages.xampp = {
 
 /* ---------- Windows services ---------- */
 Pages.services = {
-  title: t('page.services'), group: t('grp.admin'), icon: 'layers',
+  title: 'Windows services', group: 'Administration', icon: 'layers',
   async mount(root) {
     let list = [], filter = '';
     const out = h('div');
@@ -519,7 +519,7 @@ Pages.services = {
 
 /* ---------- Sites ---------- */
 Pages.sites = {
-  title: t('page.sites'), group: t('grp.admin'), icon: 'globe',
+  title: 'Websites', group: 'Administration', icon: 'globe',
   async mount(root) {
     const grid = h('div', { class: 'grid' }), renew = h('div', { class: 'stack' });
     const url = h('input', { placeholder: 'https://my-other-site.com', class: 'grow', 'aria-label': 'Site address' });
@@ -564,7 +564,7 @@ Pages.sites = {
 
 /* ---------- Local network ---------- */
 Pages.lan = {
-  title: t('page.lan'), group: t('grp.network'), icon: 'net',
+  title: 'Local network', group: 'Network', icon: 'net',
   async mount(root) {
     const info = h('span', { class: 'muted' }), devices = h('div'), output = h('pre', { hidden: true });
     const host = h('input', { placeholder: 'Address or name (e.g. 192.168.1.1, example.com)', class: 'grow', 'aria-label': 'Target' });
@@ -615,7 +615,7 @@ const TEXT_EXT = /\.(php|phtml|html?|css|js|mjs|json|txt|md|xml|ini|conf|cfg|hta
 const filesState = { root: null, path: '' };
 
 Pages.files = {
-  title: t('page.files'), group: t('grp.admin'), icon: 'folder',
+  title: 'Server files', group: 'Administration', icon: 'folder',
   async mount(root) {
     const roots = await api('/api/files/roots');
     if (!roots.length) { root.append(card('', h('div', { class: 'empty' }, 'No accessible folder: XAMPP not found.'))); return; }
@@ -735,7 +735,7 @@ Pages.files = {
 
 /* ---------- Backups ---------- */
 Pages.backups = {
-  title: t('page.backups'), group: t('grp.admin'), icon: 'archive',
+  title: 'Backups', group: 'Administration', icon: 'archive',
   async mount(root) {
     const status = h('div'), list = h('div'), form = h('div');
     const run = button('Back up now', b => act('/api/backups/run', {}, b), 'primary');
@@ -783,7 +783,7 @@ Pages.backups = {
 
 /* ---------- MySQL ---------- */
 Pages.mysql = {
-  title: t('page.database'), group: t('grp.admin'), icon: 'db',
+  title: 'Database', group: 'Administration', icon: 'db',
   async mount(root) {
     const out = h('div', { class: 'stack' });
     root.append(out);
@@ -816,7 +816,7 @@ Pages.mysql = {
 
 /* ---------- Windows event logs ---------- */
 Pages.events = {
-  title: t('page.logs'), group: t('grp.tracking'), icon: 'list',
+  title: 'Windows logs', group: 'Tracking', icon: 'list',
   async mount(root) {
     const out = h('div');
     root.append(card('System errors from the last 24 hours', out));
@@ -832,7 +832,7 @@ Pages.events = {
 
 /* ---------- Alerts ---------- */
 Pages.alerts = {
-  title: t('page.alerts'), group: t('grp.tracking'), icon: 'bell',
+  title: 'Alerts', group: 'Tracking', icon: 'bell',
   async mount(root) {
     const out = h('div');
     root.append(h('div', { class: 'row' },
@@ -846,7 +846,7 @@ Pages.alerts = {
 
 /* ---------- Action history ---------- */
 Pages.history = {
-  title: t('page.history'), group: t('grp.tracking'), icon: 'clock',
+  title: 'Action history', group: 'Tracking', icon: 'clock',
   async mount(root) {
     const out = h('div');
     root.append(card('', out));
@@ -867,7 +867,7 @@ Pages.history = {
 /* ---------- Console ---------- */
 const consoleState = { output: '', history: [] };
 Pages.console = {
-  title: t('page.console'), group: t('grp.tools'), icon: 'term',
+  title: 'Remote console', group: 'Tools', icon: 'term',
   async mount(root) {
     const out = h('div', { class: 'stack' });
     root.append(out);
@@ -922,7 +922,7 @@ Pages.console = {
 
 /* ---------- Settings ---------- */
 Pages.settings = {
-  title: t('page.settings'), group: t('grp.tools'), icon: 'sliders',
+  title: 'Settings', group: 'Tools', icon: 'sliders',
   async mount(root) {
     const x = await api('/api/settings');
     const input = (value, attrs = {}) => h('input', { ...attrs, value: value ?? '' });
@@ -943,7 +943,7 @@ Pages.settings = {
     const threshold = input(x.banThreshold, { type: 'number', min: 30, max: 1000 });
     const hours = input(x.banHours, { type: 'number', min: 1, max: 8760 });
     const failures = input(x.rdpMaxFailures, { type: 'number', min: 3, max: 50 });
-    const whitelist = h('textarea', { rows: 3, placeholder: 'One address or range per line, e.g. 90.1.2.3 or 90.1.2.0/24' });
+    const whitelist = h('textarea', { rows: 3, placeholder: 'One address or range per line, e.g. 203.0.113.5 or 203.0.113.0/24' });
     whitelist.value = x.whitelist.join('\n');
     const lines = area => area.value.split('\n').map(v => v.trim()).filter(Boolean);
     const same = (a, b) => a.join('\n') === b.join('\n');
