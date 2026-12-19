@@ -8,7 +8,7 @@
 
 Live monitoring, attack blocking and administration for Windows + XAMPP. Local network only.
 
-🇬🇧 **English** · 🇫🇷 [Français](README.fr.md)
+**EN** · [FR](README.fr.md)
 
 [![Release](https://img.shields.io/github/v/release/xjghnxhlh/Vigie?color=0067c0)](https://github.com/xjghnxhlh/Vigie/releases/latest)
 [![CI](https://github.com/xjghnxhlh/Vigie/actions/workflows/ci.yml/badge.svg)](https://github.com/xjghnxhlh/Vigie/actions/workflows/ci.yml)
@@ -28,8 +28,8 @@ Vigie comes in two languages. The features are the same.
 
 | Language | Release |
 |---|---|
-| 🇬🇧 **English** | [**v1.2.0**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0) |
-| 🇫🇷 French | [v1.2.0-fr](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [documentation en français](README.fr.md) |
+| **EN** · English | [**v1.2.0**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0) |
+| **FR** · French | [v1.2.0-fr](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [documentation en français](README.fr.md) |
 
 Files have the same names in both: take `Vigie.exe` **and** `VigieServeur.exe` from the same release.
 
