@@ -26,17 +26,21 @@ const fill = (el, ...children) => el.replaceChildren(...children.flat(Infinity).
 
 /* ---------- Themes ---------- */
 const THEMES = [
-  ['auto', () => t('theme.auto'), () => t('theme.autoDesc')],
-  ['clair', () => t('theme.light'), () => t('theme.lightDesc')],
-  ['sombre', () => t('theme.dark'), () => t('theme.darkDesc')],
-  ['graphite', () => t('theme.graphite'), () => t('theme.graphiteDesc')],
-  ['marine', () => t('theme.navy'), () => t('theme.navyDesc')]
+  ['auto', 'Automatic', 'Follows the Windows theme'],
+  ['light', 'Windows light', 'Light background, blue accent'],
+  ['dark', 'Windows dark', 'Dark gray background, blue accent'],
+  ['graphite', 'Graphite', 'Dark, dense, colorless'],
+  ['navy', 'Navy', 'Midnight blue and gold']
 ];
 const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
-const themePref = () => { const v = localStorage.getItem('vigie-theme'); return THEMES.some(t => t[0] === v) ? v : 'clair'; };
+const RENAMED_THEMES = { clair: 'light', sombre: 'dark', marine: 'navy' }; // ids saved by versions before 1.2
+const themePref = () => {
+  const saved = localStorage.getItem('vigie-theme'), id = RENAMED_THEMES[saved] ?? saved;
+  return THEMES.some(t => t[0] === id) ? id : 'light';
+};
 function applyTheme() {
   const pref = themePref();
-  document.documentElement.dataset.theme = pref === 'auto' ? (darkMedia.matches ? 'sombre' : 'clair') : pref;
+  document.documentElement.dataset.theme = pref === 'auto' ? (darkMedia.matches ? 'dark' : 'light') : pref;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--nav-bg').trim());
 }
 function setTheme(pref) { localStorage.setItem('vigie-theme', pref); applyTheme(); }
@@ -48,30 +52,30 @@ function themePicker() {
   const tiles = [];
   const mark = () => tiles.forEach(([id, el]) => el.setAttribute('aria-pressed', String(id === themePref())));
   const mini = id => h('div', { class: 'pv', 'data-theme': id }, h('div', { class: 'pn' }), h('div', { class: 'pm' }, h('i'), h('i', { class: 'a' })));
-  const grid = h('div', { class: 'themes', role: 'group', 'aria-label': t('nav.appearance') }, THEMES.map(([id, name, note]) => {
+  const grid = h('div', { class: 'themes', role: 'group', 'aria-label': 'Appearance' }, THEMES.map(([id, name, note]) => {
     const el = h('button', { type: 'button', class: 'theme-tile', onclick: () => { setTheme(id); mark(); } },
-      id === 'auto' ? h('div', { class: 'pv auto' }, mini('clair'), mini('sombre')) : mini(id),
-      h('div', {}, h('b', {}, name()), h('small', {}, note())));
+      id === 'auto' ? h('div', { class: 'pv auto' }, mini('light'), mini('dark')) : mini(id),
+      h('div', {}, h('b', {}, name), h('small', {}, note)));
     tiles.push([id, el]);
     return el;
   }));
   mark();
   return grid;
 }
-const openThemes = () => dialog(t('nav.appearance'), h('div', { class: 'stack' },
-  h('p', { class: 'muted' }, t('theme.desc')), themePicker()), [{ label: t('common.close'), main: true }]);
+const openThemes = () => dialog('Appearance', h('div', { class: 'stack' },
+  h('p', { class: 'muted' }, 'The theme applies right away and is remembered on this device.'), themePicker()), [{ label: 'Close', main: true }]);
 
 /* ---------- Formats ---------- */
 const bytes = n => {
-  if (!n) return '0 o';
-  const u = ['o', 'Ko', 'Mo', 'Go', 'To'];
+  if (!n) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
   const v = n / 1024 ** i;
-  return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1).replace('.', ',')} ${u[i]}`;
+  return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${u[i]}`;
 };
 const rate = n => bytes(n) + '/s';
-const clock = t => new Date(t).toLocaleTimeString(LOCALE);
-const dateTime = t => t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+const clock = t => new Date(t).toLocaleTimeString('en-US');
+const dateTime = t => t ? new Date(t).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 const duration = sec => {
   if (sec < 60) return `${Math.floor(sec)} s`;
   const d = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
@@ -151,9 +155,9 @@ function dialog(title, content, buttons, wide) {
   });
 }
 
-const confirmBox = (title, text, label = t('common.confirm'), danger = true) =>
+const confirmBox = (title, text, label = 'Confirm', danger = true) =>
   dialog(title, h('p', {}, text), [
-    { label: t('common.cancel'), value: () => null },
+    { label: 'Cancel', value: () => null },
     { label, class: danger ? 'danger' : 'primary', main: true }
   ]);
 
@@ -169,13 +173,13 @@ function ask(title, fields, label = 'Confirm', text = '') {
     return h('label', {}, f.label, input);
   }));
   return dialog(title, content, [
-    { label: t('common.cancel'), value: () => null },
+    { label: 'Cancel', value: () => null },
     { label, class: 'primary', main: true, value: () => Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value])) }
   ]);
 }
 
 const askPassword = (title, text) =>
-  ask(title, [{ name: 'password', label: t('login.password'), type: 'password' }], t('common.confirm'), text).then(r => r?.password || null);
+  ask(title, [{ name: 'password', label: 'Password', type: 'password' }], 'Confirm', text).then(r => r?.password || null);
 
 /* ---------- Composants ---------- */
 const badge = (kind, text) => h('span', { class: 'badge ' + kind }, text);
@@ -291,7 +295,7 @@ function lineChart({ series, max, format, height = 170, byteScale }) {
       svg.append(s('line', { x1: pad.l, x2: w - pad.r, y1: crisp(Y(v)), y2: crisp(Y(v)), stroke: i ? 'var(--grid)' : 'var(--line2)' }));
       svg.append(s('text', { x: pad.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, format(v)));
     }
-    const label = t => new Date(t).toLocaleTimeString(LOCALE, t1 - t0 > 3_600_000 ? { hour: '2-digit', minute: '2-digit' } : undefined);
+    const label = t => new Date(t).toLocaleTimeString('en-US', t1 - t0 > 3_600_000 ? { hour: '2-digit', minute: '2-digit' } : undefined);
     const ticks = Math.max(2, Math.min(7, Math.floor((w - pad.l - pad.r) / 96)));
     for (let i = 0; i < ticks; i++) {
       const t = t0 + (t1 - t0) * i / (ticks - 1);
@@ -422,17 +426,17 @@ function buildNav() {
   for (const [key, page] of Object.entries(Pages)) (groups[page.group] ??= []).push([key, page]);
   fill(nav,
     h('div', { class: 'brand' }, LOGO(), h('b', {}, 'Vigie')),
-    h('div', { class: 'srv', title: t('nav.srvTitle') }, h('i', { class: 'pulse' }), h('div', {}, h('b', {}, state.me.machine), h('small', { id: 'srv-state' }, location.host || t('nav.srvFallback')))),
+    h('div', { class: 'srv', title: 'Monitored server' }, h('i', { class: 'pulse' }), h('div', {}, h('b', {}, state.me.machine), h('small', { id: 'srv-state' }, location.host || 'Server'))),
     h('div', { class: 'links' }, Object.entries(groups).map(([group, list]) => [
       h('div', { class: 'group' }, group),
       list.map(([key, page]) => h('a', { href: '#' + key, 'data-page': key, title: page.title }, icon(page.icon), h('span', { class: 't' }, page.title), h('span', { class: 'count', hidden: true })))
     ])),
     h('div', { class: 'foot' },
-      h('div', { class: 'who', title: t('nav.account') }, icon('user'), h('span', {}, state.me.account || t('nav.accountFallback'))),
-      desktop && iconButton('monitor', t('nav.rdp'), () => desktop.postMessage({ type: 'rdp' })),
-      iconButton('theme', t('nav.appearance'), openThemes),
-      iconButton('logout', t('nav.logout'), async () => { await api('/api/logout', {}).catch(() => { }); showLogin(); }),
-      iconButton('collapse', t('nav.collapse'), () => setCollapsed(!document.body.classList.contains('nav-collapsed')), 'collapse')));
+      h('div', { class: 'who', title: 'Signed-in account' }, icon('user'), h('span', {}, state.me.account || 'Vigie account')),
+      desktop && iconButton('monitor', 'Remote desktop', () => desktop.postMessage({ type: 'rdp' })),
+      iconButton('theme', 'Appearance', openThemes),
+      iconButton('logout', 'Sign out', async () => { await api('/api/logout', {}).catch(() => { }); showLogin(); }),
+      iconButton('collapse', 'Collapse menu', () => setCollapsed(!document.body.classList.contains('nav-collapsed')), 'collapse')));
 }
 
 function setCollapsed(on) {
@@ -443,8 +447,8 @@ function setCollapsed(on) {
 function setLive(ok) {
   document.body.classList.toggle('is-off', !ok);
   const label = $('#srv-state');
-  if (label) label.textContent = ok ? (location.host || t('nav.srvFallback')) : t('status.connLostEllipsis');
-  $('#sb-conn').textContent = ok ? t('status.connected') : t('status.connLost');
+  if (label) label.textContent = ok ? (location.host || 'Server') : 'Connection lost…';
+  $('#sb-conn').textContent = ok ? 'Connected' : 'Connection lost';
 }
 
 function setUnread(n) {
@@ -516,11 +520,11 @@ function connect() {
 function header(tick) {
   const level = v => v >= 90 ? 'crit' : v >= 75 ? 'warn' : '';
   fill($('#live'),
-    h('span', { class: 'chip', title: t('chip.cpu') }, icon('cpu'), h('b', { class: level(tick.cpu) }, `${Math.round(tick.cpu)} %`)),
-    h('span', { class: 'chip', title: t('chip.ram') }, icon('memory'), h('b', { class: level(tick.ram) }, `${Math.round(tick.ram)} %`)),
-    h('span', { class: 'chip', title: t('chip.down') }, icon('down'), h('b', {}, rate(tick.in))),
-    h('span', { class: 'chip', title: t('chip.up') }, icon('up'), h('b', {}, rate(tick.out))),
-    state.me.simulate && badge('warn', t('status.simMode')));
+    h('span', { class: 'chip', title: 'CPU' }, icon('cpu'), h('b', { class: level(tick.cpu) }, `${Math.round(tick.cpu)}%`)),
+    h('span', { class: 'chip', title: 'Memory' }, icon('memory'), h('b', { class: level(tick.ram) }, `${Math.round(tick.ram)}%`)),
+    h('span', { class: 'chip', title: 'Download' }, icon('down'), h('b', {}, rate(tick.in))),
+    h('span', { class: 'chip', title: 'Upload' }, icon('up'), h('b', {}, rate(tick.out))),
+    state.me.simulate && badge('warn', 'simulation mode'));
 }
 
 function onAlert(a) {
@@ -554,8 +558,8 @@ async function start() {
   $('#app').hidden = false;
   $('#statusbar').hidden = false;
   document.body.classList.toggle('nav-collapsed', !!localStorage.getItem('vigie-nav'));
-  fill($('#search-btn'), icon('search'), h('span', {}, t('search.placeholder')), h('kbd', {}, 'Ctrl K'));
-  $('#sb-host').textContent = location.host ? `${t('nav.srvFallback')} ${location.host}` : '';
+  fill($('#search-btn'), icon('search'), h('span', {}, 'Search…'), h('kbd', {}, 'Ctrl K'));
+  $('#sb-host').textContent = location.host ? `Server ${location.host}` : '';
   $('#sb-ver').textContent = `Vigie ${state.me.version}`;
   buildNav();
   connect();
@@ -583,20 +587,20 @@ function openPalette() {
   if ($('#app').hidden || document.querySelector('dialog.palette')) return;
   const items = [
     ...Object.entries(Pages).map(([key, p]) => ({ icon: p.icon, label: p.title, hint: p.group, run: () => { location.hash = '#' + key; } })),
-    ...THEMES.map(([id, name]) => ({ icon: 'theme', label: t('palette.themePrefix') + name(), hint: t('nav.appearance'), run: () => setTheme(id) })),
-    { icon: 'logout', label: t('nav.logout'), hint: t('nav.account'), run: async () => { await api('/api/logout', {}).catch(() => { }); showLogin(); } }
+    ...THEMES.map(([id, name]) => ({ icon: 'theme', label: 'Theme: ' + name, hint: 'Appearance', run: () => setTheme(id) })),
+    { icon: 'logout', label: 'Sign out', hint: 'Signed-in account', run: async () => { await api('/api/logout', {}).catch(() => { }); showLogin(); } }
   ];
   let shown = items, sel = 0;
-  const input = h('input', { placeholder: t('palette.placeholder'), 'aria-label': t('search.placeholder'), autocomplete: 'off', spellcheck: 'false' });
+  const input = h('input', { placeholder: 'Go to a page, run an action…', 'aria-label': 'Search…', autocomplete: 'off', spellcheck: 'false' });
   const list = h('ul', { role: 'listbox' });
   const el = h('dialog', { class: 'palette' },
-    h('div', { class: 'pi' }, icon('search'), input, h('kbd', {}, t('palette.escape'))), list,
-    h('div', { class: 'hints' }, h('span', {}, t('palette.navigate')), h('span', {}, t('palette.open'))));
+    h('div', { class: 'pi' }, icon('search'), input, h('kbd', {}, 'Esc')), list,
+    h('div', { class: 'hints' }, h('span', {}, '↑ ↓ to navigate'), h('span', {}, '↵ to open')));
   const go = item => { el.close(); item.run(); };
   const draw = () => {
     fill(list, shown.length
       ? shown.map((it, i) => h('li', { class: i === sel ? 'sel' : '', role: 'option', onclick: () => go(it), onmousemove: () => { if (sel !== i) { sel = i; draw(); } } }, icon(it.icon), it.label, h('small', {}, it.hint)))
-      : h('div', { class: 'none' }, t('palette.none')));
+      : h('div', { class: 'none' }, 'No results'));
     list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   };
   input.addEventListener('input', () => {
@@ -623,7 +627,7 @@ addEventListener('keydown', e => {
 $('#search-btn').addEventListener('click', openPalette);
 setInterval(() => {
   if (!state.me || $('#app').hidden) return;
-  $('#sb-refresh').textContent = state.lastOk ? t('status.dataFrom') + new Date(state.lastOk).toLocaleTimeString(LOCALE) : '';
+  $('#sb-refresh').textContent = state.lastOk ? 'Data from ' + new Date(state.lastOk).toLocaleTimeString('en-US') : '';
 }, 1000);
 
 addEventListener('hashchange', () => state.me && !$('#app').hidden && route());

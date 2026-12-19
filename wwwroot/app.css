@@ -1,7 +1,7 @@
 /* ============================================================
-   Vigie — interface de supervision
-   Quatre thèmes (attribut data-theme sur <html>) : clair, sombre, graphite, marine.
-   Tout le reste du fichier n'utilise que les variables ci-dessous.
+   Vigie — monitoring interface
+   Four themes (data-theme attribute on <html>): light, dark, graphite, navy.
+   The rest of this file only uses the variables below.
    ============================================================ */
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
@@ -11,7 +11,7 @@
   --sb: 24px;
 }
 
-/* Valeurs calculées à partir de la palette (recalculées pour chaque thème, y compris les aperçus) */
+/* Values derived from the palette (recomputed for every theme, previews included) */
 :root, [data-theme] {
   --hover: color-mix(in srgb, var(--ink) 5%, transparent);
   --press: color-mix(in srgb, var(--ink) 9%, transparent);
@@ -24,8 +24,8 @@
   --meter-track: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
-/* ---- Windows clair (par défaut) ---- */
-:root, [data-theme="clair"] {
+/* ---- Windows light (default) ---- */
+:root, [data-theme="light"] {
   color-scheme: light;
   --bg: #f3f3f3; --nav-bg: #f3f3f3; --panel: #ffffff; --panel2: #f7f7f7; --head-bg: transparent; --field: #ffffff;
   --line: #e3e3e3; --line2: #cfcfcf; --grid: #ececec; --sel: #e6e6e6; --status-bg: #f3f3f3; --btn: #fbfbfb;
@@ -38,8 +38,8 @@
   --nav: 240px; --r-ctl: 4px; --radius: 8px; --fs: 13px; --h1: 22px; --item-h: 30px; --row-h: 34px; --hdr-h: 44px; --kpi-val: 26px;
 }
 
-/* ---- Windows sombre ---- */
-[data-theme="sombre"] {
+/* ---- Windows dark ---- */
+[data-theme="dark"] {
   color-scheme: dark;
   --bg: #202020; --nav-bg: #202020; --panel: #2b2b2b; --panel2: #323232; --head-bg: transparent; --field: #333333;
   --line: #3b3b3b; --line2: #4e4e4e; --grid: #353535; --sel: #333333; --status-bg: #1c1c1c; --btn: #333333;
@@ -52,7 +52,7 @@
   --nav: 240px; --r-ctl: 4px; --radius: 8px; --fs: 13px; --h1: 22px; --item-h: 30px; --row-h: 34px; --hdr-h: 44px; --kpi-val: 26px;
 }
 
-/* ---- Graphite : sombre, dense, sans couleur de marque ---- */
+/* ---- Graphite: dark, dense, no brand color ---- */
 [data-theme="graphite"] {
   color-scheme: dark;
   --bg: #0f1115; --nav-bg: #0b0d10; --panel: #15181d; --panel2: #1a1e24; --head-bg: #1a1e24; --field: #0f1115;
@@ -66,8 +66,8 @@
   --nav: 208px; --r-ctl: 3px; --radius: 4px; --fs: 12.5px; --h1: 19px; --item-h: 26px; --row-h: 28px; --hdr-h: 36px; --kpi-val: 22px;
 }
 
-/* ---- Marine : bleu nuit et or ---- */
-[data-theme="marine"] {
+/* ---- Navy: midnight blue and gold ---- */
+[data-theme="navy"] {
   color-scheme: dark;
   --bg: #0b1620; --nav-bg: #0d1b27; --panel: #112231; --panel2: #152b3c; --head-bg: transparent; --field: #0d1b27;
   --line: #213a4e; --line2: #2e4a61; --grid: #1c3346; --sel: #17303f; --status-bg: #091219; --btn: #152b3c;
@@ -104,7 +104,7 @@ kbd { font: 400 11px/1 var(--font); color: var(--muted); background: var(--panel
 
 .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- Champs ---------- */
+/* ---------- Fields ---------- */
 input, select, textarea {
   background: var(--field); color: var(--ink); border: 1px solid var(--line2); border-bottom-color: var(--field-line-b);
   border-radius: var(--r-ctl); padding: 3px 10px; min-height: 28px; font: inherit; min-width: 0;
@@ -125,7 +125,7 @@ input[type=file]::file-selector-button { background: var(--btn); color: var(--in
 label { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 label.check { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; cursor: pointer; }
 
-/* ---------- Boutons ---------- */
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px;
   background: var(--btn); color: var(--ink); border: 1px solid var(--line2); border-bottom-color: color-mix(in srgb, var(--line2) 70%, var(--ink));
@@ -145,7 +145,7 @@ label.check { flex-direction: row; justify-content: flex-start; align-items: cen
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
 .icon-btn:active { background: var(--press); }
 
-/* ---------- Connexion ---------- */
+/* ---------- Sign-in ---------- */
 .login { min-height: 100%; display: grid; place-items: center; padding: 24px; background: var(--bg); }
 .login-card { width: 360px; max-width: 100%; padding: 28px 28px 22px; display: flex; flex-direction: column; gap: 12px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); box-shadow: var(--shadow); }
 .login-card .logo { align-self: center; }
@@ -156,7 +156,7 @@ label.check { flex-direction: row; justify-content: flex-start; align-items: cen
 .login-card .btn.primary { min-height: 32px; margin-top: 4px; }
 .login-card .hint { font-size: 12px; }
 
-/* ---------- Structure ---------- */
+/* ---------- Layout ---------- */
 .app { display: flex; min-height: 100%; padding-bottom: var(--sb); }
 nav {
   width: var(--nav); flex: none; position: sticky; top: 0; height: calc(100vh - var(--sb)); display: flex; flex-direction: column; padding: 12px 8px 8px;
@@ -195,7 +195,7 @@ nav .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; 
 nav .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 nav .collapse .ico { transition: transform .15s; }
 
-/* Menu replié */
+/* Collapsed menu */
 .nav-collapsed nav { width: var(--nav-c); padding-inline: 6px; }
 .nav-collapsed nav .brand { justify-content: center; padding-inline: 0; }
 .nav-collapsed nav .brand b, .nav-collapsed .srv > div, .nav-collapsed nav .t, .nav-collapsed nav .who span { display: none; }
@@ -231,7 +231,7 @@ header .tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; 
 .offline { position: sticky; top: 0; z-index: 8; padding: 6px; text-align: center; font-weight: 500; color: var(--crit); background: var(--crit-bg); border-bottom: 1px solid var(--crit-line); }
 main { padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 12px; max-width: 1760px; margin: 0 auto; }
 
-/* ---------- Barre d'état ---------- */
+/* ---------- Status bar ---------- */
 .statusbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: var(--sb); display: flex; align-items: stretch;
   background: var(--status-bg); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; user-select: none;
@@ -240,13 +240,13 @@ main { padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 12px
 .statusbar .sb-item.end { border-right: 0; border-left: 1px solid var(--line); }
 .statusbar .sb-spacer { flex: 1; }
 
-/* ---------- Panneaux ---------- */
+/* ---------- Panels ---------- */
 .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
 .card > .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -14px -16px 12px; padding: 0 16px; min-height: var(--hdr-h); background: var(--head-bg); border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
 .card .card { background: var(--panel2); padding: 10px 12px; }
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 
-/* ---------- Barre d'alerte ---------- */
+/* ---------- Alert banner ---------- */
 .hero { --tone: var(--good); --tone-bg: var(--panel); --tone-line: var(--line); display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-height: 40px; padding: 7px 14px; background: var(--tone-bg); border: 1px solid var(--tone-line); border-radius: calc(var(--radius) - 2px); }
 .hero[data-level="warn"] { --tone: var(--warn); --tone-bg: var(--warn-bg); --tone-line: var(--warn-line); }
 .hero[data-level="crit"] { --tone: var(--crit); --tone-bg: var(--crit-bg); --tone-line: var(--crit-line); }
@@ -257,7 +257,7 @@ main { padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 12px
 .hero[data-level="good"] .items > * { color: var(--muted); }
 .hero .items > a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-/* ---------- Indicateurs ---------- */
+/* ---------- Tiles ---------- */
 .tiles { display: flex; flex-wrap: wrap; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .tile { flex: 1 1 150px; min-width: 0; padding: 12px 16px; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
 .tile .label { color: var(--muted); font-size: calc(var(--fs) - 1px); }
@@ -279,7 +279,7 @@ main { padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 12px
 .ring-track { fill: none; stroke: var(--meter-track); }
 .ring-bar { fill: none; stroke: var(--ring); transition: stroke-dasharray .5s ease-out; }
 
-/* ---------- Mise en page ---------- */
+/* ---------- Page grid ---------- */
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row.end { align-items: flex-end; }
 .grow { flex: 1; min-width: 140px; }
@@ -288,7 +288,7 @@ main { padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 12px
 .toolbar .spacer { flex: 1; }
 .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-/* ---------- Tableaux ---------- */
+/* ---------- Tables ---------- */
 .table-wrap { overflow: auto; max-height: 540px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: calc((var(--row-h) - 1.46 * var(--fs)) / 2) 12px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
@@ -305,7 +305,7 @@ td a .ico { vertical-align: -3px; margin-right: 8px; color: var(--muted); }
 .empty { color: var(--muted); padding: 22px 16px; text-align: center; }
 tr.threat td { background: color-mix(in srgb, var(--crit) 7%, transparent); }
 
-/* ---------- États : un point de couleur et un mot ---------- */
+/* ---------- States: a colored dot and a word ---------- */
 .badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ink); }
 .badge::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--faint); }
 .badge.good::before { background: var(--good); }
@@ -313,7 +313,7 @@ tr.threat td { background: color-mix(in srgb, var(--crit) 7%, transparent); }
 .badge.crit::before { background: var(--crit); }
 .badge.info::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
 
-/* ---------- Graphiques ---------- */
+/* ---------- Charts ---------- */
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; width: 100%; touch-action: none; overflow: visible; }
 .chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -328,7 +328,7 @@ tr.threat td { background: color-mix(in srgb, var(--crit) 7%, transparent); }
 
 pre { margin: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 10px 12px; overflow: auto; max-height: 420px; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); color: var(--ink); }
 
-/* ---------- Notifications ---------- */
+/* ---------- Toasts ---------- */
 #toasts { position: fixed; right: 16px; bottom: calc(var(--sb) + 14px); z-index: 70; display: flex; flex-direction: column; gap: 8px; max-width: min(440px, 92vw); }
 .toast { --tc: var(--good); display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line2); box-shadow: var(--shadow); animation: slide .2s ease-out both; }
 .toast .ti { flex: none; color: var(--tc); padding-top: 1px; }
@@ -339,7 +339,7 @@ pre { margin: 0; background: var(--panel2); border: 1px solid var(--line); borde
 @keyframes slide { from { opacity: 0; transform: translateY(8px); } }
 @keyframes bye { to { opacity: 0; transform: translateY(8px); } }
 
-/* ---------- Fenêtres ---------- */
+/* ---------- Dialogs ---------- */
 dialog { --pad: 22px; color: var(--ink); width: min(480px, 94vw); max-height: 92vh; padding: var(--pad); border-radius: calc(var(--radius) + 2px); border: 1px solid var(--line2); background: var(--panel); box-shadow: var(--shadow); }
 dialog.wide { width: min(1020px, 96vw); }
 dialog::backdrop { background: var(--backdrop); }
@@ -348,7 +348,7 @@ dialog .stack p { white-space: pre-wrap; word-break: break-word; }
 dialog textarea.editor { width: 100%; height: 62vh; font: 12px/1.6 var(--mono); white-space: pre; tab-size: 4; }
 dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin: 8px calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 12px var(--pad); background: var(--panel2); border-top: 1px solid var(--line); }
 
-/* Palette de commandes */
+/* Command palette */
 dialog.palette { width: min(560px, 94vw); padding: 0; margin: 12vh auto auto; overflow: hidden; }
 .palette .pi { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .palette .pi .ico { color: var(--muted); }
@@ -362,7 +362,7 @@ dialog.palette { width: min(560px, 94vw); padding: 0; margin: 12vh auto auto; ov
 .palette .none { padding: 22px; text-align: center; color: var(--muted); }
 .palette .hints { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
 
-/* ---------- Choix du thème ---------- */
+/* ---------- Theme picker ---------- */
 .themes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
 .theme-tile { display: flex; flex-direction: column; gap: 8px; padding: 8px; text-align: left; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); cursor: pointer; }
 .theme-tile:hover { background: var(--hover); }
@@ -377,7 +377,7 @@ dialog.palette { width: min(560px, 94vw); padding: 0; margin: 12vh auto auto; ov
 .pv.auto { grid-template-columns: 1fr 1fr; }
 .pv.auto > .pv { height: 100%; border: 0; border-radius: 0; }
 
-/* ---------- Divers ---------- */
+/* ---------- Misc ---------- */
 .drop { border: 1px dashed var(--line2); border-radius: var(--r-ctl); padding: 14px; text-align: center; color: var(--muted); }
 .drop.over { border-color: var(--accent); background: var(--hover); color: var(--ink); }
 .score-wrap { position: relative; width: 112px; height: 112px; flex: none; }
@@ -390,7 +390,7 @@ dialog.palette { width: min(560px, 94vw); padding: 0; margin: 12vh auto auto; ov
 .check-item .fix { color: var(--accent-text); margin-top: 2px; }
 .site h3 { word-break: break-all; }
 
-/* ---------- Chargement ---------- */
+/* ---------- Loading ---------- */
 .stack.loading > :not(.skel) { display: none !important; }
 .skel { display: flex; flex-direction: column; gap: 12px; }
 .sk { border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(100deg, var(--panel) 30%, var(--panel2) 48%, var(--panel) 66%); background-size: 300% 100%; animation: shimmer 1.6s linear infinite; }
