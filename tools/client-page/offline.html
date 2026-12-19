@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="color-scheme" content="light dark">
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="color-scheme" content="light dark">
 <style>
   :root{--bg:#f3f3f3;--panel:#fff;--line:#e3e3e3;--line2:#cfcfcf;--ink:#1a1a1a;--muted:#5c5c5c;--accent:#0067c0;--on:#fff;--link:#005a9e;--btn:#fbfbfb}
   @media (prefers-color-scheme:dark){:root{--bg:#202020;--panel:#2b2b2b;--line:#3b3b3b;--line2:#4e4e4e;--ink:#f5f5f5;--muted:#c2c2c2;--accent:#4cc2ff;--on:#00263a;--link:#60cdff;--btn:#333}}
@@ -24,4 +24,19 @@
 <div class="card">
   <div class="top">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="var(--accent)"/><path d="M15 23H23L32 38.9L41 23H49L32 53Z" fill="var(--on)"/><circle cx="32" cy="13" r="4.4" fill="#c42b1c"/></svg>
-    <h1>Vigie ne répond pas sur <span class="host">
+    <h1>Vigie isn't responding on <span class="host">{{host}}</span></h1>
+  </div>
+  <p class="lead">Either Vigie isn't installed on the server yet, or the server is off.</p>
+  <ol>
+    <li><b>First time?</b><span>Click "Install on the server" and follow the 3 steps.</span></li>
+    <li><b>Already installed?</b><span>Check that the server is on; this page reconnects by itself.</span></li>
+  </ol>
+  <div class="btns">
+    <button class="p" onclick="send('install')">Install on the server</button>
+    <button onclick="send('retry')">Retry</button>
+    <button onclick="send('wake')">Turn the server on</button>
+    <button onclick="send('rdp')">Remote Desktop</button>
+    <button onclick="send('settings')">Change the address</button>
+  </div>
+</div>
+<script>function send(type){window.chrome.webview.postMessage({type})}</script></html>
