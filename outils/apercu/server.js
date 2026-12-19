@@ -1,4 +1,4 @@
-// Faux serveur Vigie pour prévisualiser l'interface : sert un dossier wwwroot + des données de démonstration.
+// Fake Vigie server for previewing the interface: serves a wwwroot folder + demo data.
 // Usage: node server.js <wwwrootDir> <port> [login]
 'use strict';
 const http = require('http');
@@ -41,10 +41,10 @@ const overview = () => ({
     { id: 'mysql', name: 'MySQL', installed: true, running: true, mode: 'service', memory: 421e6, started: Date.now() - 3 * 86400000, watched: true, service: true }
   ],
   sites: [
-    { url: 'https://mon-site.fr/', state: 'en ligne', certDays: 62 },
-    { url: 'https://boutique.mon-site.fr/', state: 'en ligne', certDays: 9 },
-    { url: 'http://192.168.1.10/', state: 'protégé', certDays: null },
-    { url: 'https://vieux-blog.example/', state: 'erreur', certDays: -3 }
+    { url: 'https://mon-site.fr/', state: 'online', certDays: 62 },
+    { url: 'https://boutique.mon-site.fr/', state: 'online', certDays: 9 },
+    { url: 'http://192.168.1.10/', state: 'protected', certDays: null },
+    { url: 'https://vieux-blog.example/', state: 'error', certDays: -3 }
   ],
   disks: [{ name: 'C:\\', total: 476 * GB, free: 24 * GB }, { name: 'D:\\', total: 931 * GB, free: 612 * GB }],
   alerts: alerts(),
@@ -52,10 +52,10 @@ const overview = () => ({
 });
 function alerts() {
   return [
-    { time: now - 4 * MIN, severity: 'warning', title: 'Disque presque plein', message: 'C:\\ rempli à 97 % (24 Go libres).' },
-    { time: now - 47 * MIN, severity: 'critical', title: 'Attaque détectée', message: '185.220.101.4 a testé 40 mots de passe sur wp-login.php — bannie 24 h.' },
-    { time: now - 3 * 3600000, severity: 'info', title: 'Sauvegarde terminée', message: 'sauvegarde-2026-12-18.zip (1,4 Go).' },
-    { time: now - 9 * 3600000, severity: 'warning', title: 'Certificat bientôt expiré', message: 'boutique.mon-site.fr : 9 jours restants.' }
+    { time: now - 4 * MIN, severity: 'warning', title: 'Disk almost full', message: 'C:\\ is 97% full (24 GB free).' },
+    { time: now - 47 * MIN, severity: 'critical', title: 'Attack detected', message: '185.220.101.4 tried 40 passwords on wp-login.php — banned for 24h.' },
+    { time: now - 3 * 3600000, severity: 'info', title: 'Backup completed', message: 'backup-2026-12-18.zip (1.4 GB).' },
+    { time: now - 9 * 3600000, severity: 'warning', title: 'Certificate expiring soon', message: 'boutique.mon-site.fr: 9 days left.' }
   ];
 }
 const IPS = ['185.220.101.4', '45.155.205.233', '91.240.118.172', '203.0.113.77', '198.51.100.23', '66.249.66.1', '157.55.39.12'];
@@ -64,7 +64,7 @@ const AGENTS = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Ch
 const accessRows = (n) => Array.from({ length: n }, (_, i) => {
   const p = PATHS[Math.floor(rnd() * PATHS.length)], threat = /wp-login|\.env|phpmyadmin|admin/.test(p) && rnd() > .3;
   const status = threat ? [401, 403, 404][Math.floor(rnd() * 3)] : rnd() > .93 ? 500 : rnd() > .85 ? 404 : rnd() > .8 ? 301 : 200;
-  return { time: now - i * 7000, ip: IPS[Math.floor(rnd() * IPS.length)], status, method: rnd() > .8 ? 'POST' : 'GET', path: p, bytes: Math.floor(rnd() * 90000), agent: AGENTS[Math.floor(rnd() * AGENTS.length)], threat: threat ? ['Scan de fichiers sensibles', 'Force brute', 'Sonde de panneau admin'][Math.floor(rnd() * 3)] : null };
+  return { time: now - i * 7000, ip: IPS[Math.floor(rnd() * IPS.length)], status, method: rnd() > .8 ? 'POST' : 'GET', path: p, bytes: Math.floor(rnd() * 90000), agent: AGENTS[Math.floor(rnd() * AGENTS.length)], threat: threat ? ['Sensitive file scan', 'Brute force', 'Admin panel probing'][Math.floor(rnd() * 3)] : null };
 });
 const rank = (keys, base) => keys.map((k, i) => ({ key: k, count: Math.round(base / (i + 1) * (0.8 + rnd() * .4)), errors: Math.round(base / (i + 1) / (6 + i * 3)) }));
 const webStats = () => ({
@@ -77,14 +77,14 @@ const security = () => ({
   lockdown: false, autoBan: true, rdpProtection: true, publicIp: '90.12.34.56', problem: null,
   events: accessRows(40).filter(e => e.threat).map(e => ({ time: e.time, ip: e.ip, rule: e.threat, score: rnd() > .6 ? 120 : 45, detail: `${e.method} ${e.path}`, banned: rnd() > .5 })),
   bans: [
-    { ip: '185.220.101.4', reason: 'Force brute sur wp-login.php', source: 'automatique', created: now - 47 * MIN, expires: now + 23 * 3600000 },
-    { ip: '45.155.205.233', reason: 'Scan de fichiers sensibles', source: 'automatique', created: now - 5 * 3600000, expires: now + 19 * 3600000 },
-    { ip: '91.240.118.172', reason: 'Bannissement manuel', source: 'manuel', created: now - 2 * 86400000, expires: null }
+    { ip: '185.220.101.4', reason: 'Brute force on wp-login.php', source: 'automatic', created: now - 47 * MIN, expires: now + 23 * 3600000 },
+    { ip: '45.155.205.233', reason: 'Sensitive file scan', source: 'automatic', created: now - 5 * 3600000, expires: now + 19 * 3600000 },
+    { ip: '91.240.118.172', reason: 'Manual ban', source: 'manual', created: now - 2 * 86400000, expires: null }
   ],
   attackers: [
-    { ip: '185.220.101.4', score: 240, hits: 38, rules: ['Force brute', 'Sonde de panneau admin'], lastPath: '/wp-login.php', last: now - 3 * MIN, banned: true },
-    { ip: '45.155.205.233', score: 130, hits: 12, rules: ['Scan de fichiers sensibles'], lastPath: '/.env', last: now - 21 * MIN, banned: true },
-    { ip: '203.0.113.77', score: 60, hits: 4, rules: ['Sonde de panneau admin'], lastPath: '/phpmyadmin/index.php', last: now - 2 * 3600000, banned: false },
+    { ip: '185.220.101.4', score: 240, hits: 38, rules: ['Brute force', 'Admin panel probing'], lastPath: '/wp-login.php', last: now - 3 * MIN, banned: true },
+    { ip: '45.155.205.233', score: 130, hits: 12, rules: ['Sensitive file scan'], lastPath: '/.env', last: now - 21 * MIN, banned: true },
+    { ip: '203.0.113.77', score: 60, hits: 4, rules: ['Admin panel probing'], lastPath: '/phpmyadmin/index.php', last: now - 2 * 3600000, banned: false },
     { ip: '198.51.100.23', score: 35, hits: 2, rules: ['Scan'], lastPath: '/admin', last: now - 5 * 3600000, banned: false, exempt: true }
   ],
   logins: [
@@ -97,54 +97,54 @@ const security = () => ({
 const audit = () => ({
   score: 78, time: now - 20 * MIN,
   checks: [
-    { level: 'critique', title: 'MySQL écoute sur tout le réseau', category: 'Base de données', detail: 'Le port 3306 est joignable depuis le réseau local.', fix: 'Dans my.ini, ajoute bind-address=127.0.0.1 puis redémarre MySQL.' },
-    { level: 'attention', title: 'Disque système presque plein', category: 'Système', detail: 'C:\\ est rempli à 97 %.', fix: 'Libère de la place ou déplace les sauvegardes sur D:\\.' },
-    { level: 'attention', title: 'Certificat qui expire bientôt', category: 'HTTPS', detail: 'boutique.mon-site.fr : 9 jours.', fix: 'Lance le renouvellement depuis la page Sites web.' },
-    { level: 'ok', title: 'Pare-feu Windows actif', category: 'Système', detail: '', fix: '' },
-    { level: 'ok', title: 'Mises à jour Windows à jour', category: 'Système', detail: '', fix: '' },
-    { level: 'info', title: 'Double authentification désactivée', category: 'Accès à Vigie', detail: '', fix: 'Active-la dans Réglages.' }
+    { level: 'critical', title: 'MySQL is listening on the whole network', category: 'Database', detail: 'Port 3306 is reachable from the local network.', fix: 'In my.ini, add bind-address=127.0.0.1 then restart MySQL.' },
+    { level: 'warning', title: 'System disk almost full', category: 'System', detail: 'C:\\ is 97% full.', fix: 'Free up space or move backups to D:\\.' },
+    { level: 'warning', title: 'Certificate expiring soon', category: 'HTTPS', detail: 'boutique.mon-site.fr: 9 days.', fix: 'Run the renewal from the Websites page.' },
+    { level: 'ok', title: 'Windows Firewall active', category: 'System', detail: '', fix: '' },
+    { level: 'ok', title: 'Windows Update up to date', category: 'System', detail: '', fix: '' },
+    { level: 'info', title: 'Two-factor authentication disabled', category: 'Vigie access', detail: '', fix: 'Turn it on in Settings.' }
   ]
 });
 
 const sites = () => ({
   acme: { kind: 'win-acme', path: 'C:\\win-acme\\wacs.exe' },
   sites: [
-    { url: 'https://mon-site.fr/', state: 'en ligne', code: 200, ms: 84, uptime: 99.98, history: Array.from({ length: 30 }, () => 60 + Math.round(rnd() * 70)), certDays: 62, certExpires: now + 62 * 86400000, issuer: "Let's Encrypt R11", dns: '90.12.34.56', pointsHere: true, docRoot: 'C:\\xampp\\htdocs\\mon-site' },
-    { url: 'https://boutique.mon-site.fr/', state: 'en ligne', code: 200, ms: 212, uptime: 99.4, history: Array.from({ length: 30 }, (_, i) => i === 12 ? 900 : 150 + Math.round(rnd() * 120)), certDays: 9, certExpires: now + 9 * 86400000, issuer: "Let's Encrypt R11", dns: '90.12.34.56', pointsHere: true, docRoot: 'C:\\xampp\\htdocs\\boutique' },
-    { url: 'http://192.168.1.10/', state: 'protégé', code: 403, ms: 12, uptime: 100, history: Array.from({ length: 30 }, () => 8 + Math.round(rnd() * 8)), certDays: null, docRoot: 'C:\\xampp\\htdocs' },
-    { url: 'https://vieux-blog.example/', state: 'erreur', code: 502, ms: 0, uptime: 71.2, detail: 'Mauvaise passerelle', history: Array.from({ length: 30 }, (_, i) => i % 4 === 0 ? -1 : 200), certDays: -3, certExpires: now - 3 * 86400000, issuer: "Let's Encrypt", dns: '90.12.34.57', pointsHere: false, manual: true }
+    { url: 'https://mon-site.fr/', state: 'online', code: 200, ms: 84, uptime: 99.98, history: Array.from({ length: 30 }, () => 60 + Math.round(rnd() * 70)), certDays: 62, certExpires: now + 62 * 86400000, issuer: "Let's Encrypt R11", dns: '90.12.34.56', pointsHere: true, docRoot: 'C:\\xampp\\htdocs\\mon-site' },
+    { url: 'https://boutique.mon-site.fr/', state: 'online', code: 200, ms: 212, uptime: 99.4, history: Array.from({ length: 30 }, (_, i) => i === 12 ? 900 : 150 + Math.round(rnd() * 120)), certDays: 9, certExpires: now + 9 * 86400000, issuer: "Let's Encrypt R11", dns: '90.12.34.56', pointsHere: true, docRoot: 'C:\\xampp\\htdocs\\boutique' },
+    { url: 'http://192.168.1.10/', state: 'protected', code: 403, ms: 12, uptime: 100, history: Array.from({ length: 30 }, () => 8 + Math.round(rnd() * 8)), certDays: null, docRoot: 'C:\\xampp\\htdocs' },
+    { url: 'https://vieux-blog.example/', state: 'error', code: 502, ms: 0, uptime: 71.2, detail: 'Bad gateway', history: Array.from({ length: 30 }, (_, i) => i % 4 === 0 ? -1 : 200), certDays: -3, certExpires: now - 3 * 86400000, issuer: "Let's Encrypt", dns: '90.12.34.57', pointsHere: false, manual: true }
   ]
 });
 
 const lan = () => ({
   scanning: false, last: now - 4 * MIN, subnet: '192.168.1.0/24',
   devices: [
-    { online: true, ip: '192.168.1.1', name: 'Box Internet', host: 'livebox', role: 'passerelle', mac: 'A4:11:62:0B:7E:90', ports: [80, 443], pingMs: 1, lastSeen: now },
-    { online: true, ip: '192.168.1.10', name: 'Serveur web', host: 'SERVEUR', role: 'ce serveur', mac: '50:EB:F6:2A:11:C4', ports: [80, 443, 3306, 9443], pingMs: 0, lastSeen: now },
-    { online: true, ip: '192.168.1.20', name: 'PC du bureau', host: 'PC-CLIENT', mac: '3C:7C:3F:90:AA:12', ports: [], pingMs: 2, lastSeen: now },
+    { online: true, ip: '192.168.1.1', name: 'Internet box', host: 'livebox', role: 'gateway', mac: 'A4:11:62:0B:7E:90', ports: [80, 443], pingMs: 1, lastSeen: now },
+    { online: true, ip: '192.168.1.10', name: 'Web server', host: 'SERVER', role: 'this server', mac: '50:EB:F6:2A:11:C4', ports: [80, 443, 3306, 9443], pingMs: 0, lastSeen: now },
+    { online: true, ip: '192.168.1.20', name: 'Desktop PC', host: 'PC-CLIENT', mac: '3C:7C:3F:90:AA:12', ports: [], pingMs: 2, lastSeen: now },
     { online: true, ip: '192.168.1.34', name: '', host: '', mac: 'D8:3A:DD:41:0F:77', ports: [32400], pingMs: 5, lastSeen: now },
-    { online: false, ip: '192.168.1.58', name: 'Téléphone', host: '', mac: 'F0:EE:10:55:A3:0C', ports: [], pingMs: null, lastSeen: now - 3 * 3600000 }
+    { online: false, ip: '192.168.1.58', name: 'Phone', host: '', mac: 'F0:EE:10:55:A3:0C', ports: [], pingMs: null, lastSeen: now - 3 * 3600000 }
   ]
 });
 
 const processes = () => ['httpd.exe', 'mysqld.exe', 'VigieServeur.exe', 'svchost.exe', 'System', 'MsMpEng.exe', 'explorer.exe', 'php-cgi.exe', 'chrome.exe', 'Teams.exe', 'powershell.exe', 'wacs.exe'].map((n, i) => ({
   name: n, path: `C:\\Windows\\System32\\${n}`, pid: 400 + i * 733, cpu: Math.round(rnd() * 180) / 10, memory: Math.round(20e6 + rnd() * 600e6), threads: 4 + Math.floor(rnd() * 60), protected: ['System', 'svchost.exe'].includes(n)
 }));
-const connections = () => Array.from({ length: 24 }, (_, i) => ({ proto: 'TCP', local: '192.168.1.10', localPort: [80, 443, 443, 3306, 9443][i % 5], remote: i % 6 === 0 ? '127.0.0.1' : IPS[i % IPS.length], remotePort: 40000 + i * 311, state: i % 7 === 0 ? 'ÉCOUTE' : 'ÉTABLI', process: ['httpd.exe', 'mysqld.exe', 'VigieServeur.exe'][i % 3], pid: 1200 + (i % 3) * 400 }));
-const services = () => ['Apache2.4', 'wuauserv', 'MySQL', 'Spooler', 'W32Time', 'WinDefend', 'TermService'].map((n, i) => ({ name: n, display: ['Apache HTTP Server', 'Windows Update', 'MySQL Database', 'Spouleur d’impression', 'Heure Windows', 'Antivirus Microsoft Defender', 'Services Bureau à distance'][i], status: i === 3 ? 'arrêté' : 'démarré', start: i === 3 ? 'manuel' : 'automatique', protected: i > 4 }));
+const connections = () => Array.from({ length: 24 }, (_, i) => ({ proto: 'TCP', local: '192.168.1.10', localPort: [80, 443, 443, 3306, 9443][i % 5], remote: i % 6 === 0 ? '127.0.0.1' : IPS[i % IPS.length], remotePort: 40000 + i * 311, state: i % 7 === 0 ? 'LISTENING' : 'ESTABLISHED', process: ['httpd.exe', 'mysqld.exe', 'VigieServeur.exe'][i % 3], pid: 1200 + (i % 3) * 400 }));
+const services = () => ['Apache2.4', 'wuauserv', 'MySQL', 'Spooler', 'W32Time', 'WinDefend', 'TermService'].map((n, i) => ({ name: n, display: ['Apache HTTP Server', 'Windows Update', 'MySQL Database', 'Print Spooler', 'Windows Time', 'Microsoft Defender Antivirus', 'Remote Desktop Services'][i], status: i === 3 ? 'stopped' : 'running', start: i === 3 ? 'manual' : 'automatic', protected: i > 4 }));
 const backups = () => ({
-  running: false, last: 'Dernière sauvegarde réussie il y a 3 h (1,4 Go)',
-  settings: { enabled: true, includeMySql: true, hour: 3, keep: 7, folder: 'C:\\VigieSauvegardes' },
-  files: Array.from({ length: 5 }, (_, i) => ({ name: `sauvegarde-2026-12-${18 - i}.zip`, size: (1.4 - i * .03) * GB, created: now - (3 + i * 24) * 3600000 }))
+  running: false, last: 'Last backup succeeded 3h ago (1.4 GB)',
+  settings: { enabled: true, includeMySql: true, hour: 3, keep: 7, folder: 'C:\\VigieBackups' },
+  files: Array.from({ length: 5 }, (_, i) => ({ name: `backup-2026-12-${18 - i}.zip`, size: (1.4 - i * .03) * GB, created: now - (3 + i * 24) * 3600000 }))
 });
 const xampp = () => ({ root: 'C:\\xampp', ports: [80, 443], components: [
   { id: 'apache', name: 'Apache', installed: true, running: true, mode: 'service', memory: 182e6, started: now - 3 * 86400000, watched: true, service: true },
   { id: 'mysql', name: 'MySQL', installed: true, running: true, mode: 'service', memory: 421e6, started: now - 3 * 86400000, watched: true, service: false }
 ] });
 const actions = () => [
-  { time: now - 5 * MIN, ip: '192.168.1.20', ok: true, action: 'connexion', detail: 'Compte Admin' },
-  { time: now - 3 * 3600000, ip: '192.168.1.20', ok: true, action: 'redémarrage Apache', detail: '' },
-  { time: now - 5 * 3600000, ip: '192.168.1.99', ok: false, action: 'connexion refusée', detail: 'mot de passe incorrect' }
+  { time: now - 5 * MIN, ip: '192.168.1.20', ok: true, action: 'login', detail: 'Admin account' },
+  { time: now - 3 * 3600000, ip: '192.168.1.20', ok: true, action: 'Apache restart', detail: '' },
+  { time: now - 5 * 3600000, ip: '192.168.1.99', ok: false, action: 'login denied', detail: 'incorrect password' }
 ];
 const settings = () => ({
   autoBan: true, rdpProtection: true, publicIpCheck: true, lanAutoScan: true, banThreshold: 100, banHours: 24, rdpMaxFailures: 5, whitelist: ['90.1.2.3'],
@@ -152,13 +152,13 @@ const settings = () => ({
 });
 const mysql = () => ({
   status: { Uptime: 259200, Threads_connected: 7, Threads_running: 2, Questions: 4820113, Slow_queries: 3, Aborted_connects: 11, Max_used_connections: 42 },
-  databases: { columns: ['Base', 'Tables', 'octets'], rows: [['boutique', '42', '181234688'], ['blog', '18', '23412224'], ['mysql', '31', '2621440']] },
-  processes: { columns: ['Id', 'Utilisateur', 'Base', 'Commande', 'Temps'], rows: [['12', 'boutique', 'boutique', 'Query', '0'], ['15', 'root', 'null', 'Sleep', '124']] }
+  databases: { columns: ['Database', 'Tables', 'Bytes'], rows: [['boutique', '42', '181234688'], ['blog', '18', '23412224'], ['mysql', '31', '2621440']] },
+  processes: { columns: ['Id', 'User', 'Database', 'Command', 'Time'], rows: [['12', 'boutique', 'boutique', 'Query', '0'], ['15', 'root', 'null', 'Sleep', '124']] }
 });
 
 const J = {
-  '/api/health': () => ({ app: 'Vigie', version: '1.0.1', name: 'SERVEUR' }),
-  '/api/me': () => ({ machine: 'SERVEUR', version: '1.0.1', account: 'Admin', simulate: false, terminalUntil: 0, totp: false }),
+  '/api/health': () => ({ app: 'Vigie', version: '1.0.1', name: 'SERVER' }),
+  '/api/me': () => ({ machine: 'SERVER', version: '1.0.1', account: 'Admin', simulate: false, terminalUntil: 0, totp: false }),
   '/api/overview': overview, '/api/security': security, '/api/audit': audit, '/api/sites': sites, '/api/lan': lan,
   '/api/processes': processes, '/api/connections': connections, '/api/services': services, '/api/backups': backups, '/api/xampp': xampp,
   '/api/alerts': alerts, '/api/actions': actions, '/api/settings': settings, '/api/mysql': mysql,
@@ -168,8 +168,8 @@ const J = {
     { time: now - 9 * MIN, level: 'warn', message: 'PHP Warning:  Undefined variable $total in C:\\xampp\\htdocs\\boutique\\panier.php on line 42' },
     { time: now - 31 * MIN, level: 'error', message: 'AH01630: client denied by server configuration: C:/xampp/htdocs/admin' }
   ] }),
-  '/api/events': () => ({ system: [{ time: now - 7 * 3600000, level: 'critique', source: 'Disk', id: 7, message: 'Le périphérique \\Device\\Harddisk1 a un bloc défectueux.' }, { time: now - 10 * 3600000, level: 'erreur', source: 'Service Control Manager', id: 7031, message: 'Le service Spouleur d’impression s’est arrêté de manière inattendue.' }] }),
-  '/api/files/roots': () => [{ id: 'htdocs', label: 'Sites (htdocs)' }, { id: 'sites', label: 'C:\\xampp\\sites' }],
+  '/api/events': () => ({ system: [{ time: now - 7 * 3600000, level: 'critical', source: 'Disk', id: 7, message: 'Device \\Device\\Harddisk1 has a bad block.' }, { time: now - 10 * 3600000, level: 'error', source: 'Service Control Manager', id: 7031, message: 'The Print Spooler service stopped unexpectedly.' }] }),
+  '/api/files/roots': () => [{ id: 'htdocs', label: 'Websites (htdocs)' }, { id: 'sites', label: 'C:\\xampp\\sites' }],
   '/api/files/list': () => [{ name: 'boutique', dir: true, size: 0, modified: now - 86400000 }, { name: 'mon-site', dir: true, size: 0, modified: now - 3600000 }, { name: 'index.php', dir: false, size: 4096, modified: now - 5 * 86400000 }, { name: 'archive-2025.zip', dir: false, size: 184e6, modified: now - 40 * 86400000 }, { name: 'robots.txt', dir: false, size: 112, modified: now - 90 * 86400000 }],
   '/api/files/trash': () => []
 };
@@ -185,11 +185,11 @@ http.createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith('/api/')) {
-    if (loginMode && url.pathname === '/api/me') { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"non connecté"}'); }
+    if (loginMode && url.pathname === '/api/me') { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end('{"error":"not logged in"}'); }
     if (url.pathname === '/api/history') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(history(url.searchParams.get('range') || '10m'))); }
     const fn = J[url.pathname];
     res.writeHead(fn ? 200 : 404, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(fn ? fn() : { error: 'inconnu' }));
+    return res.end(JSON.stringify(fn ? fn() : { error: 'unknown' }));
   }
   const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
   if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); return res.end('not found'); }

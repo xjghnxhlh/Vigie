@@ -1,6 +1,6 @@
 'use strict';
 
-/* ---------- Outils DOM : le texte venant du serveur passe toujours par textContent ---------- */
+/* ---------- DOM helpers: text coming from the server always goes through textContent ---------- */
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -24,7 +24,7 @@ function s(tag, attrs, ...children) {
 const $ = sel => document.querySelector(sel);
 const fill = (el, ...children) => el.replaceChildren(...children.flat(Infinity).filter(c => c != null && c !== false));
 
-/* ---------- Thèmes ---------- */
+/* ---------- Themes ---------- */
 const THEMES = [
   ['auto', () => t('theme.auto'), () => t('theme.autoDesc')],
   ['clair', () => t('theme.light'), () => t('theme.lightDesc')],
@@ -43,7 +43,7 @@ function setTheme(pref) { localStorage.setItem('vigie-theme', pref); applyTheme(
 darkMedia.addEventListener('change', applyTheme);
 applyTheme();
 
-/** Grille d'aperçus : un clic applique le thème. */
+/** Preview grid: clicking a tile applies the theme. */
 function themePicker() {
   const tiles = [];
   const mark = () => tiles.forEach(([id, el]) => el.setAttribute('aria-pressed', String(id === themePref())));
@@ -75,11 +75,11 @@ const dateTime = t => t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', m
 const duration = sec => {
   if (sec < 60) return `${Math.floor(sec)} s`;
   const d = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
-  return d ? `${d} j ${hh} h` : hh ? `${hh} h ${m} min` : `${m} min`;
+  return d ? `${d} d ${hh} h` : hh ? `${hh} h ${m} min` : `${m} min`;
 };
-const ago = t => t ? `il y a ${duration((Date.now() - t) / 1000)}` : '—';
+const ago = t => t ? `${duration((Date.now() - t) / 1000)} ago` : '—';
 
-/* ---------- Serveur ---------- */
+/* ---------- Server ---------- */
 class ApiError extends Error {
   constructor(message, status, data) { super(message); this.status = status; this.data = data; }
 }
@@ -95,8 +95,8 @@ async function api(path, body, options = {}) {
   const text = await response.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
-  if (response.status === 401 && path !== '/api/login') { showLogin(); throw new ApiError('Session expirée.', 401); }
-  if (!response.ok) throw new ApiError(data?.error || `Erreur ${response.status}`, response.status, data);
+  if (response.status === 401 && path !== '/api/login') { showLogin(); throw new ApiError('Session expired.', 401); }
+  if (!response.ok) throw new ApiError(data?.error || `Error ${response.status}`, response.status, data);
   return data;
 }
 
@@ -109,7 +109,7 @@ function toast(message, kind = '') {
   setTimeout(() => el.remove(), life);
 }
 
-/** Exécute une action et affiche le résultat. */
+/** Runs an action and shows the result. */
 async function act(path, body, button) {
   if (button) button.disabled = true;
   try {
@@ -125,7 +125,7 @@ async function act(path, body, button) {
   }
 }
 
-/* ---------- Fenêtres de dialogue ---------- */
+/* ---------- Dialog windows ---------- */
 function dialog(title, content, buttons, wide) {
   return new Promise(resolve => {
     const el = h('dialog', { class: wide ? 'wide' : '' });
@@ -144,7 +144,7 @@ function dialog(title, content, buttons, wide) {
         onclick: b.main ? null : () => run(b)
       }, b.label))));
     el.append(form);
-    // Échap passe par le bouton « Annuler / Fermer » : l'éditeur peut ainsi prévenir avant de perdre des modifications.
+    // Escape goes through the "Cancel / Close" button: an editor can warn before discarding changes this way.
     el.addEventListener('cancel', e => { e.preventDefault(); const back = buttons.find(b => !b.main); back ? run(back) : close(null); });
     document.body.append(el);
     el.showModal();
@@ -157,8 +157,8 @@ const confirmBox = (title, text, label = t('common.confirm'), danger = true) =>
     { label, class: danger ? 'danger' : 'primary', main: true }
   ]);
 
-/** fields : [{name,label,type,value,placeholder,options}] ; renvoie un objet ou null. */
-function ask(title, fields, label = 'Valider', text = '') {
+/** fields: [{name,label,type,value,placeholder,options}]; returns an object or null. */
+function ask(title, fields, label = 'Confirm', text = '') {
   const inputs = {};
   const content = h('div', { class: 'stack' }, text && h('p', { class: 'muted' }, text), fields.map(f => {
     const input = f.options
@@ -183,7 +183,7 @@ const button = (label, onclick, cls = '') => h('button', { class: 'btn ' + cls, 
 const card = (title, body, ...actions) =>
   h('section', { class: 'card' }, title || actions.length ? h('div', { class: 'head' }, h('h2', {}, title), h('div', { class: 'row' }, actions)) : null, body);
 
-function table(columns, rows, { empty = 'Rien à afficher.', rowClass } = {}) {
+function table(columns, rows, { empty = 'Nothing to show.', rowClass } = {}) {
   if (!rows.length) return h('div', { class: 'empty' }, empty);
   return h('div', { class: 'table-wrap' }, h('table', {},
     h('thead', {}, h('tr', {}, columns.map(c => h('th', { class: (c.num ? 'num ' : '') + (c.sort ? 'sort' : ''), onclick: c.sort || null }, c.label)))),
@@ -191,7 +191,7 @@ function table(columns, rows, { empty = 'Rien à afficher.', rowClass } = {}) {
       h('td', { class: c.class || (c.num ? 'num' : '') }, c.render(r))))))));
 }
 
-/** Anneau de jauge (0-100). */
+/** Gauge ring (0-100). */
 function ring(size = 60, stroke = 7) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, mid = size / 2;
   const bar = s('circle', { cx: mid, cy: mid, r, 'stroke-width': stroke, class: 'ring-bar', transform: `rotate(-90 ${mid} ${mid})` });
@@ -201,8 +201,8 @@ function ring(size = 60, stroke = 7) {
   return { el: svg, set: p => { bar.style.strokeDasharray = `${c * Math.min(100, Math.max(0, p)) / 100} ${c}`; } };
 }
 
-/* ---------- Indicateurs ---------- */
-/** Sépare « 52 % » ou « 2,4 Mo/s » en nombre et unité ; tout autre texte reste entier. */
+/* ---------- Metric tiles ---------- */
+/** Splits "52 %" or "2.4 MB/s" into a number and a unit; any other text stays whole. */
 const splitUnit = v => {
   const m = /^(-?\d[\d\s.,]*?)\s*(%|[^\d\s.,]+(?:\/[^\d\s]+)?)$/.exec(String(v));
   return m ? [m[1], m[2]] : [String(v), ''];
@@ -221,7 +221,7 @@ function tile(label) {
       sub.textContent = subText;
       el.dataset.level = percent == null ? '' : percent >= 90 ? 'crit' : percent >= 75 ? 'warn' : '';
     },
-    /** Mini-courbe des dernières mesures (facultative). */
+    /** Mini sparkline of the latest measurements (optional). */
     trend(values) {
       if (values.length < 2) { spark.setAttribute('hidden', ''); return; }
       const step = Math.max(1, Math.ceil(values.length / 42)), pts = [];
@@ -245,7 +245,7 @@ function tooltip(x, y, content) {
   tip.style.top = Math.max(8, Math.min(y - r.height / 2, innerHeight - r.height - 8)) + 'px';
 }
 
-/** Graduations rondes (1, 2 ou 5 × 10ⁿ) : renvoie le pas et le sommet de l'axe. */
+/** Round tick steps (1, 2 or 5 × 10ⁿ): returns the step and the axis top. */
 function niceScale(max, steps = 4) {
   const raw = max / steps, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
   const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
@@ -259,7 +259,7 @@ function axisScale(max, byteScale) {
   return { step: step * unit, top: top * unit };
 }
 
-/** Courbes fines avec axes, grille et info-bulle. series : [{name, color, get}] ; un seul axe. */
+/** Thin line chart with axes, grid and tooltip. series: [{name, color, get}]; a single axis. */
 function lineChart({ series, max, format, height = 170, byteScale }) {
   const box = h('div', { class: 'chart' });
   const values = series.map(() => h('b', {}, '—'));
@@ -277,7 +277,7 @@ function lineChart({ series, max, format, height = 170, byteScale }) {
     svg.setAttribute('viewBox', `0 0 ${w} ${height}`);
     svg.replaceChildren();
     if (data.length < 2) {
-      svg.append(s('text', { x: w / 2, y: height / 2, 'text-anchor': 'middle' }, 'Collecte des mesures…'));
+      svg.append(s('text', { x: w / 2, y: height / 2, 'text-anchor': 'middle' }, 'Collecting measurements…'));
       return;
     }
     const peak = Math.max(...data.flatMap(d => series.map(x => x.get(d))), byteScale ? 10240 : 1);
@@ -326,10 +326,10 @@ function lineChart({ series, max, format, height = 170, byteScale }) {
   };
 }
 
-/** Barres empilées (requêtes par tranche de temps). */
+/** Stacked bars (requests per time slot). */
 function stackedChart({ series, height = 160 }) {
   const box = h('div', { class: 'chart' });
-  const svg = s('svg', { height, role: 'img', 'aria-label': 'Requêtes par tranche de temps' });
+  const svg = s('svg', { height, role: 'img', 'aria-label': 'Requests per time slot' });
   box.append(svg);
   const legend = h('div', { class: 'legend boxes' }, series.map(x => {
     const key = h('i'); key.style.background = x.color;
@@ -373,7 +373,7 @@ function stackedChart({ series, height = 160 }) {
 }
 
 function sparkline(values, width = 140, height = 30) {
-  const svg = s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Temps de réponse récents' });
+  const svg = s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Recent response times' });
   if (!values.length) return svg;
   const top = Math.max(50, ...values);
   const step = width / Math.max(30, values.length);
@@ -387,7 +387,7 @@ function sparkline(values, width = 140, height = 30) {
 /* ---------- Application ---------- */
 const Pages = {};
 const state = { me: null, page: null, stream: null, timer: null, unread: 0 };
-/** Présent quand la page est affichée dans l'application Windows. */
+/** Set when the page is displayed inside the Windows app. */
 const desktop = window.chrome?.webview ?? null;
 
 const ICONS = {
@@ -483,12 +483,12 @@ async function route() {
       state.timer = setInterval(async () => {
         if (busy || document.hidden) return;
         busy = true;
-        try { await view.update(); } catch { /* la bannière hors ligne suffit */ }
+        try { await view.update(); } catch { /* the offline banner is enough */ }
         busy = false;
       }, view.every || 5000);
     }
   } catch (e) {
-    if (mine === generation) { ready(); if (e.status !== 401) root.append(card('Erreur', h('p', {}, e.message))); }
+    if (mine === generation) { ready(); if (e.status !== 401) root.append(card('Error', h('p', {}, e.message))); }
   }
 }
 const refresh = () => state.page?.update?.().catch(() => { });
@@ -500,7 +500,7 @@ function connect() {
   stream.onerror = () => {
     $('#offline').hidden = false;
     setLive(false);
-    // Le serveur a peut-être redémarré : la session doit alors être rouverte.
+    // The server may have restarted: the session must then be reopened.
     api('/api/me').then(() => { if (stream.readyState === EventSource.CLOSED) setTimeout(connect, 3000); })
       .catch(e => { if (e.status !== 401) setTimeout(() => stream === state.stream && stream.readyState === EventSource.CLOSED && connect(), 3000); });
   };
@@ -577,7 +577,7 @@ $('#login-form').addEventListener('submit', async e => {
     if (error.data?.needCode) { $('#login-code-row').hidden = false; $('#login-code').focus(); }
   }
 });
-/* ---------- Palette de commandes (Ctrl + K) ---------- */
+/* ---------- Command palette (Ctrl + K) ---------- */
 const plain = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function openPalette() {
   if ($('#app').hidden || document.querySelector('dialog.palette')) return;

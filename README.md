@@ -1,172 +1,236 @@
 <div align="center">
 
-<img src="assets/logo.svg" width="88" height="88" alt="Logo Vigie">
+<img src="assets/logo.svg" width="88" height="88" alt="Vigie logo">
 
 # Vigie
 
-**La console qui te dit ce qui se passe sur ton serveur — avant que ce soit un problème.**
+**The console that tells you what's happening on your server — before it becomes a problem.**
 
-![Plateforme](https://img.shields.io/badge/plateforme-Windows-0067c0)
+![Platform](https://img.shields.io/badge/platform-Windows-0067c0)
 ![Interface](https://img.shields.io/badge/interface-HTML%20%2F%20CSS%20%2F%20JS-f7df1e)
-![Réseau](https://img.shields.io/badge/réseau-local%20uniquement-2dd4a7)
-![Licence](https://img.shields.io/badge/licence-MIT-informational)
+![Network](https://img.shields.io/badge/network-local%20only-2dd4a7)
+![License](https://img.shields.io/badge/license-MIT-informational)
+![Open Source](https://img.shields.io/badge/open%20source-yes-success)
 
-<img src="assets/apercu-clair.png" width="880" alt="Vue d'ensemble de Vigie, thème clair">
+<img src="assets/apercu-clair.png" width="880" alt="Vigie overview, light theme">
 
 </div>
 
-## En bref
+## Contents
 
-Tu héberges un ou plusieurs sites chez toi, sur une machine Windows avec XAMPP. Ça tourne bien,
-jusqu'au jour où le disque est plein, où une adresse IP martèle `wp-login.php`, ou où le
-certificat HTTPS a expiré sans que personne ne le voie venir.
+- [In short](#in-short)
+- [Download](#download)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Setting up your sites](#setting-up-your-sites)
+- [Interface language](#interface-language)
+- [Security, by design](#security-by-design)
+- [Requirements](#requirements)
+- [What's in this repository](#whats-in-this-repository)
+- [Try the interface without a server](#try-the-interface-without-a-server)
+- [Themes](#themes)
+- [Tech stack](#tech-stack)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+- [License](#license)
 
-**Vigie** est une console de supervision et d'administration pour exactement ce cas : un petit
-serveur personnel, à la maison. Elle tourne en deux parties — un agent léger installé une fois sur
-le serveur, et un client sur ton PC qui s'y connecte à travers le réseau local — et donne en un
-coup d'œil l'état réel de la machine : processeur, mémoire, trafic web, attaques en cours, services
-XAMPP, certificats, sauvegardes, fichiers, réseau local. Le tout sans jamais ouvrir le moindre port
-sur Internet.
+## In short
 
-## Fonctionnalités
+You host one or more websites at home, on a Windows machine with XAMPP. It runs fine — until the
+day the disk fills up, an IP address starts hammering `wp-login.php`, or the HTTPS certificate
+expires without anyone seeing it coming.
+
+**Vigie** is a monitoring and administration console built for exactly that case: a small personal
+server, at home. It runs in two parts — a lightweight agent installed once on the server, and a
+client on your PC that connects to it over the local network — and gives you, at a glance, the real
+state of the machine: CPU, memory, web traffic, ongoing attacks, XAMPP services, certificates,
+backups, files, local network. All without ever opening a single port to the Internet.
+
+## Download
+
+Grab the latest build from the [Releases page](https://github.com/xjghnxhlh/Vigie/releases/latest):
+
+| File | What it is |
+|---|---|
+| `VigieServeur.exe` | The agent — install it once on the machine that hosts your sites |
+| `Vigie.exe` | The client — run it on your own PC to open the console |
+
+Both are self-contained Windows executables (no separate runtime to install). A SHA-256 checksum is
+published with every release.
+
+## Features
 
 | | |
 |---|---|
-| 📊 **Vue d'ensemble en direct** | Processeur, mémoire, réseau, disques, mis à jour en continu (flux temps réel, pas de rafraîchissement manuel) |
-| 🌐 **Trafic web** | Visiteurs, requêtes, codes d'erreur et journaux Apache, analysés et classés |
-| 🛡️ **Sécurité & attaques** | Détection des tentatives d'intrusion, bannissement d'IP, « mode attaque » qui coupe l'accès extérieur en un clic |
-| ✅ **Audit de sécurité** | Contrôle des points faibles courants (ports exposés, disque plein, certificat qui expire…) avec correctif suggéré |
-| 🧩 **Services & processus** | Démarrer, arrêter, redémarrer Apache, MySQL, les services Windows ; voir qui tourne et fermer un programme |
-| 🔒 **Sites web** | Vérifie que chaque site répond et que son certificat HTTPS est valide |
-| 📁 **Fichiers** | Parcourir, envoyer, modifier, télécharger les fichiers du serveur, avec corbeille |
-| 💾 **Sauvegardes & base de données** | Sauvegarde planifiée des sites et des bases, conservée en local |
-| 📡 **Réseau local** | Liste des appareils connectés, ping, détection de nouveaux venus |
-| 🔔 **Alertes** | Notifications Windows, et sur Discord via un simple webhook |
-| 🎨 **4 thèmes** | Clair, sombre, graphite, marine — plus « automatique », qui suit Windows |
-| ⌨️ **Palette de commandes** | `Ctrl + K` pour sauter n'importe où dans l'interface sans la souris |
+| 📊 **Live overview** | CPU, memory, network, disks, updated continuously (real-time stream, no manual refresh) |
+| 🌐 **Web traffic** | Visitors, requests, error codes and Apache logs, parsed and ranked |
+| 🛡️ **Security & attacks** | Intrusion-attempt detection, IP banning, a one-click "lockdown mode" that cuts off external access |
+| ✅ **Security audit** | Checks for common weaknesses (exposed ports, full disk, expiring certificate…) with a suggested fix |
+| 🧩 **Services & processes** | Start, stop, restart Apache, MySQL, Windows services; see what's running and close a program |
+| 🔒 **Websites** | Checks that every site responds and that its HTTPS certificate is valid |
+| 📁 **Files** | Browse, upload, edit, download server files, with a trash bin |
+| 💾 **Backups & database** | Scheduled backups of sites and databases, kept locally |
+| 📡 **Local network** | List of connected devices, ping, new-device detection |
+| 🔔 **Alerts** | Windows notifications, and on Discord via a simple webhook |
+| 🎨 **4 themes** | Light, dark, graphite, navy — plus "automatic", which follows Windows |
+| ⌨️ **Command palette** | `Ctrl + K` to jump anywhere in the interface without the mouse |
 
-## Captures d'écran
+## Screenshots
 
 <table>
 <tr>
-<td width="50%"><img src="assets/apercu-sombre.png" alt="Thème sombre"><br><sub align="center">Sombre</sub></td>
-<td width="50%"><img src="assets/apercu-graphite.png" alt="Thème graphite"><br><sub>Graphite</sub></td>
+<td width="50%"><img src="assets/apercu-sombre.png" alt="Dark theme"><br><sub align="center">Dark</sub></td>
+<td width="50%"><img src="assets/apercu-graphite.png" alt="Graphite theme"><br><sub>Graphite</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/apercu-marine.png" alt="Thème marine"><br><sub>Marine</sub></td>
+<td width="50%"><img src="assets/apercu-marine.png" alt="Navy theme"><br><sub>Navy</sub></td>
 <td width="50%" valign="middle">
 
-Chaque thème ajuste automatiquement la barre de titre et les contrôles natifs de la fenêtre
-(fond, boutons), pas seulement la page web à l'intérieur — y compris en suivant le mode
-clair/sombre de Windows.
+Every theme automatically adjusts the title bar and the window's native controls (background,
+buttons), not just the web page inside — including following Windows' light/dark mode.
 
 </td>
 </tr>
 </table>
 
-*(Les adresses, noms de domaine et comptes affichés sont des exemples — rien de réel.)*
+*(The addresses, domain names and accounts shown are examples — nothing real.)*
 
-## Comment ça marche
+## How it works
 
-Vigie est une application **client / agent** pensée pour rester strictement privée :
+Vigie is a **client / agent** application designed to stay strictly private:
 
-- **`VigieServeur`** s'installe une fois sur la machine qui héberge le site. C'est un service
-  Windows qui expose une API locale en HTTPS, sur le port `9443`, **accessible uniquement depuis
-  le réseau local**.
-- **`Vigie`** (le client) tourne sur ton PC. Une fenêtre WebView2 affiche l'interface web ci-dessus
-  — c'est elle qui, dans ce dépôt, est servie depuis `wwwroot/`.
-- À la première connexion, le client affiche une **empreinte** du certificat du serveur que tu dois
-  valider toi-même (sur le principe du *TOFU*, « trust on first use », comme SSH) : pas d'autorité
-  de certification externe, pas de dépendance à un service tiers.
-- L'authentification réutilise le **compte Windows** déjà présent sur le serveur (le même que pour
-  le Bureau à distance), avec un verrouillage après 5 échecs et une double authentification (TOTP)
-  optionnelle.
-- Le client reste connecté en flux continu (*server-sent events*) : les graphiques et compteurs
-  bougent en direct, sans sonder le serveur en boucle.
+- **`VigieServeur`** is installed once on the machine that hosts the site. It's a Windows service
+  that exposes a local HTTPS API on port `9443`, **reachable only from the local network**.
+- **`Vigie`** (the client) runs on your PC. A WebView2 window displays the web interface shown
+  above — in this repository, that's the interface served from `wwwroot/`.
+- On the first connection, the client shows a **fingerprint** of the server's certificate that you
+  have to validate yourself (the *TOFU* principle, "trust on first use", like SSH): no external
+  certificate authority, no dependency on a third-party service.
+- Authentication reuses the **Windows account** already present on the server (the same one used
+  for Remote Desktop), with a lockout after 5 failed attempts and optional two-factor
+  authentication (TOTP).
+- The client stays connected through a continuous stream (*server-sent events*): charts and
+  counters move live, without polling the server in a loop.
 
-## Configurer ses sites
+## Setting up your sites
 
-Vigie n'a pas de liste de sites à remplir à la main : la page **Sites web** lit directement la
-configuration Apache (XAMPP) du serveur.
+Vigie has no list of sites to fill in by hand: the **Websites** page reads the server's Apache
+(XAMPP) configuration directly.
 
-- **Sites déjà hébergés sur le serveur** : dès qu'un vhost existe dans la configuration Apache
-  (`httpd-vhosts.conf`), il apparaît automatiquement dans la page avec son statut HTTP, son temps de
-  réponse, sa disponibilité sur la durée et l'état de son certificat HTTPS. Rien à faire côté Vigie.
-  Si le dossier XAMPP n'est pas détecté automatiquement, tu peux l'indiquer à la main dans
-  **Réglages → Dossier XAMPP**.
-- **N'importe quel autre site, même hors de ce serveur** : en bas de la page Sites web, un champ
-  libre permet de saisir une URL (`https://mon-autre-site.fr`) et de cliquer sur **« Surveiller ce
-  site »**. Il s'ajoute immédiatement au suivi, et un bouton **« Retirer »** permet de l'enlever à
-  tout moment.
-- **Certificats HTTPS** : si win-acme ou certbot est installé sur le serveur, un bouton
-  **« Renouveler le certificat »** apparaît directement sur la page (il redémarre Apache après coup,
-  donc une confirmation par mot de passe est demandée). Sinon, Vigie indique comment installer
-  win-acme.
-- **Accès aux fichiers et sauvegardes d'autres dossiers** (par exemple un site qui ne vit pas sous
-  `htdocs`) : ils se déclarent dans **Réglages → Dossiers supplémentaires accessibles**, un dossier
-  par ligne — ils deviennent alors visibles dans les pages Fichiers du serveur et Sauvegardes.
+- **Sites already hosted on the server**: as soon as a vhost exists in the Apache configuration
+  (`httpd-vhosts.conf`), it shows up automatically on the page with its HTTP status, response time,
+  uptime over time and HTTPS certificate state. Nothing to do on the Vigie side. If the XAMPP
+  folder isn't detected automatically, you can set it by hand in **Settings → XAMPP folder**.
+- **Any other site, even outside this server**: at the bottom of the Websites page, a free-text
+  field lets you type a URL (`https://my-other-site.com`) and click **"Watch this site"**. It's
+  added to monitoring immediately, and a **"Remove"** button lets you take it off at any time.
+- **HTTPS certificates**: if win-acme or certbot is installed on the server, a **"Renew the
+  certificate"** button appears directly on the page (it restarts Apache afterwards, so a password
+  confirmation is required). Otherwise, Vigie explains how to install win-acme.
+- **Access to files and backups in other folders** (for example a site that doesn't live under
+  `htdocs`): declare them in **Settings → Extra accessible folders**, one folder per line — they
+  then become visible on the server's Files and Backups pages.
 
-## Langue de l'interface
+## Interface language
 
-L'interface détecte automatiquement la langue du navigateur (`navigator.language`) : français si le
-poste est configuré en français, **anglais dans tous les autres cas**. Le mécanisme vit dans
-[`wwwroot/i18n.js`](wwwroot/i18n.js) — un dictionnaire par langue plus une fonction `t(clé)` — et ne
-dépend d'aucun service externe. Ajouter une langue revient à copier le dictionnaire `en` et à le
-traduire.
+The navigation chrome, login screen and dialogs automatically detect the browser's language
+(`navigator.language`): French if the machine is set to French, **English in every other case**.
+That mechanism lives in [`wwwroot/i18n.js`](wwwroot/i18n.js) — one dictionary per language plus a
+`t(key)` function — and depends on no external service. The page content itself
+(`wwwroot/pages.js`) is written in English; adding another language there means translating its
+strings directly. Adding a language to the chrome is a matter of copying the `en` dictionary in
+`i18n.js` and translating it.
 
-## Sécurité, par construction
+## Security, by design
 
-- Aucune fonctionnalité n'est accessible depuis Internet : Vigie refuse tout ce qui n'arrive pas du
-  réseau local, et **le port `9443` n'est jamais censé être redirigé sur la box**.
-  Il n'y a d'ailleurs rien à y gagner, puisque l'app distante n'accepte que le LAN.
-- La console d'administration à distance est **fermée par défaut** ; se connecter avec son mot de
-  passe l'ouvre pour une fenêtre de 30 minutes, puis elle se referme d'elle-même.
-- 5 mots de passe erronés déclenchent un blocage de 15 minutes.
-- Un fichier supprimé reste 30 jours dans une corbeille avant suppression définitive.
+- No feature is reachable from the Internet: Vigie refuses anything that doesn't come from the
+  local network, and **port `9443` is never meant to be forwarded on the router**. There's nothing
+  to gain from doing so anyway, since the app itself only accepts LAN traffic.
+- The remote administration console (PowerShell) is **closed by default**; signing in with your
+  password opens it for a 30-minute window, after which it closes itself again.
+- 5 wrong passwords trigger a 15-minute lockout.
+- A deleted file stays for 30 days in a trash bin before it's permanently removed.
 
-## Ce que contient ce dépôt
+## Requirements
 
-L'agent (`VigieServeur`) est un service Windows compilé ; son code n'a jamais existé comme projet
-séparé sur cette machine — seule son interface web est modifiable depuis l'extérieur, en tant que
-ressource embarquée. Ce dépôt réunit donc :
+- Windows 10 or Windows 11 (or Windows Server) on the machine that will run `VigieServeur`.
+- [XAMPP](https://www.apachefriends.org/) (Apache + MySQL) so the web-traffic, sites and database
+  pages have something to show — the system pages (CPU, memory, processes, Windows services, local
+  network) work without it.
+- A Windows account with administrator rights on the server, used to sign in (the same one you'd
+  use for Remote Desktop).
+- Any Windows PC on the same local network to run the `Vigie` client.
 
-- **`wwwroot/`** — le code source complet de l'interface : HTML/CSS/JS, sans aucun framework.
-- **`outils/`** — la chaîne d'outils qui permet de faire vivre cette interface *sans jamais
-  recompiler l'agent* :
-  - `extract_bundle.py` / `rebundle.py` — extraient puis réinjectent les ressources embarquées
-    d'un exécutable .NET autonome (*single-file*) ;
-  - `patchres/` — un patcheur de bas niveau en C# (sur [Mono.Cecil](https://github.com/jbevain/cecil))
-    qui remplace les ressources, les chaînes de caractères et même des couleurs codées en dur,
-    directement dans les métadonnées de l'assembly compilé — avec un mode `--verify` qui
-    revérifie le résultat ;
-  - `page-client/` — les deux versions (avant/après) de la page « Vigie ne répond pas », affichée
-    par le client quand il ne peut pas joindre l'agent ;
-  - `apercu/server.js` — un faux serveur Vigie, pour prévisualiser et faire évoluer l'interface
-    avec des données de démonstration, sans agent ni serveur réel.
-- **`construire.ps1`** — reconstruit `VigieServeur.exe` (et `Vigie.exe`) avec l'interface à jour, à
-  partir des exécutables déjà installés.
+## What's in this repository
 
-## Essayer l'interface sans serveur
+The agent (`VigieServeur`) is a compiled Windows service; its code never existed as a separate
+project on this machine — only its web interface can be modified from the outside, as an embedded
+resource. This repository therefore gathers:
+
+- **`wwwroot/`** — the complete source code of the interface: HTML/CSS/JS, no framework at all.
+- **`outils/`** — the toolchain that keeps this interface alive *without ever recompiling the
+  agent*:
+  - `extract_bundle.py` / `rebundle.py` — extract, then re-inject, the embedded resources of a
+    self-contained (*single-file*) .NET executable;
+  - `patchres/` — a low-level patcher written in C# (on top of
+    [Mono.Cecil](https://github.com/jbevain/cecil)) that replaces resources, string literals and
+    even hard-coded colors directly in the compiled assembly's metadata — with a `--verify` mode
+    that re-checks the result;
+  - `page-client/` — the two versions (before/after) of the "Vigie isn't responding" page, shown
+    by the client when it can't reach the agent;
+  - `apercu/server.js` — a fake Vigie server, used to preview and iterate on the interface with
+    demo data, without any real agent or server.
+- **`construire.ps1`** — rebuilds `VigieServeur.exe` (and `Vigie.exe`) with the up-to-date
+  interface, starting from the executables already installed.
+
+## Try the interface without a server
 
 ```powershell
 node outils/apercu/server.js wwwroot 9601
 ```
 
-puis ouvre `http://127.0.0.1:9601` — l'interface complète, avec des données simulées (trafic,
-attaques, appareils réseau…), aucune installation requise.
+then open `http://127.0.0.1:9601` — the full interface, with simulated data (traffic, attacks,
+network devices…), no installation required.
 
-## Thèmes
+## Themes
 
-Les quatre thèmes vivent entièrement dans `wwwroot/app.css`, sous forme de variables CSS
-(`[data-theme="…"]`) : couleurs, densités, tout est dérivé de là. Le choix se fait depuis
-l'interface (icône « Apparence », `Réglages → Apparence`, ou `Ctrl+K`) et reste mémorisé par poste.
-Ajouter un thème revient à ajouter un bloc dans `app.css` et une ligne dans `THEMES` (`app.js`).
+The four themes live entirely in `wwwroot/app.css`, as CSS variables (`[data-theme="…"]`): colors,
+densities, everything is derived from there. The choice is made from the interface ("Appearance"
+icon, `Settings → Appearance`, or `Ctrl+K`) and is remembered per device. Adding a theme means
+adding a block to `app.css` and a line to `THEMES` (`app.js`).
 
-## Stack technique
+## Tech stack
 
-`WebView2` (client) · `ASP.NET` (agent, service Windows) · HTML / CSS / JS natif (interface) ·
-`Mono.Cecil` (patch des ressources compilées) · Python & Node.js (outillage de build)
+`WebView2` (client) · `ASP.NET` (agent, Windows service) · plain HTML / CSS / JS (interface) ·
+`Mono.Cecil` (compiled-resource patching) · Python & Node.js (build tooling)
 
-## Licence
+## FAQ
+
+**Does Vigie open anything on the Internet?**
+No. The agent only listens on the local network (port `9443`). Nothing needs to be forwarded on
+your router, and the app refuses any connection that doesn't come from the LAN.
+
+**Does it work with any web server?**
+The current version is built around XAMPP (Apache + MySQL) on Windows, the most common setup for a
+home server. The monitoring pages (CPU, memory, network, processes, Windows services, local
+devices) work regardless of what you run.
+
+**Is my data sent anywhere?**
+No. Everything stays between the agent and your own client, on your own network. The only optional
+outgoing calls are a Discord webhook you configure yourself for alerts, and an optional public-IP
+check against api.ipify.org — both can be turned off in Settings.
+
+**Can I add other languages to the interface?**
+Yes — see [Interface language](#interface-language) above.
+
+## Contributing
+
+Issues and pull requests are welcome, in particular for the web interface in `wwwroot/` and the
+build tooling in `outils/`. The compiled agent (`VigieServeur`) has no separate source project on
+this machine (see [What's in this repository](#whats-in-this-repository)), so changes to its
+embedded resources go through the patcher in `outils/patchres/`.
+
+## License
 
 [MIT](LICENSE)
