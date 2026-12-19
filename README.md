@@ -16,7 +16,7 @@ Live monitoring, attack blocking and administration for Windows + XAMPP. Local n
 ![Dependencies](https://img.shields.io/badge/interface-zero%20dependencies-2ea44f)
 [![License](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Try the demo](#try-it-in-10-seconds) · [How it works](#how-it-works) · [FAQ](#faq)
+[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Try the demo](#try-it-in-10-seconds) · [How it works](#how-it-works) · [Build](#build-it-yourself-in-english-or-french) · [FAQ](#faq)
 
 <img src="assets/overview-dark.png" width="900" alt="Vigie overview: CPU, memory, network, web requests, attacks and issues to fix">
 
@@ -181,10 +181,74 @@ flowchart LR
 in the releases. The interface and the tools are open source, and `build.ps1` lets you customize the interface of
 the real application. It compares the agent's code before and after to prove that only the interface changed.
 
+## Build it yourself, in English or French
+
+You can change the interface and build your own `Vigie.exe` and `VigieServeur.exe`, in the language you want.
+
+> [!NOTE]
+> `build.ps1` starts from the released `.exe` files and puts your interface into them. The C# code of the agent and
+> of the window is not recompiled, because its source is not in this repository.
+
+**1. Install the tools** (once), then open a new PowerShell window:
+
 ```powershell
-.\build.ps1 -Base C:\Downloads\vigie   # folder with the two released .exe files
-.\build.ps1 -Base C:\Downloads\vigie-fr -Language fr   # same thing from the French release
+winget install --id Git.Git -e
+winget install --id Microsoft.DotNet.SDK.10 -e
+winget install --id Python.Python.3.13 -e
 ```
+
+**2. Get the repository:**
+
+```powershell
+git clone https://github.com/xjghnxhlh/Vigie.git
+cd Vigie
+```
+
+**3. Change the interface** if you want to:
+
+| Language | Pages | "Server not responding" page |
+|---|---|---|
+| **EN** | `wwwroot/` | `tools/client-page/offline.html` |
+| **FR** | `wwwroot-fr/` | `tools/client-page/offline.fr.html` |
+
+Colors and the icon are shared by both languages: `wwwroot/app.css` and `wwwroot/icon.svg`.
+To see your changes without building, run `node tools/preview/server.js` (add `--fr` for French).
+
+**4. Build.** The commands download the released files in the right language, then build.
+
+**EN** · English version, in `dist-en`:
+
+```powershell
+mkdir base-en
+curl.exe -L -o base-en\VigieServeur.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0/VigieServeur.exe
+curl.exe -L -o base-en\Vigie.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0/Vigie.exe
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Base base-en -Output dist-en -Language en
+```
+
+**FR** · French version, in `dist-fr`:
+
+```powershell
+mkdir base-fr
+curl.exe -L -o base-fr\VigieServeur.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0-fr/VigieServeur.exe
+curl.exe -L -o base-fr\Vigie.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0-fr/Vigie.exe
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Base base-fr -Output dist-fr -Language fr
+```
+
+The script ends with the SHA-256 of both files. If you changed nothing, they are the same as in the release notes.
+
+**5. Install** your files like those of a release: see [Installation](#installation) or **Update** just below it.
+
+<details>
+<summary><b>If the build stops</b></summary>
+
+| Message | What to do |
+|---|---|
+| `The executables in … are not in the requested language` | `-Base` has the files of the other language. Use `base-en` with `-Language en`, `base-fr` with `-Language fr` |
+| `VigieServeur.exe not found in …` | The folder given to `-Base` must contain both `.exe` files |
+| `dotnet` or `python` is not recognized | Open a new PowerShell window after step 1 |
+| `running scripts is disabled on this system` | Use the full command above, with `-ExecutionPolicy Bypass` |
+
+</details>
 
 ## FAQ
 

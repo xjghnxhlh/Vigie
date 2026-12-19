@@ -15,7 +15,7 @@ Surveillance en direct, blocage des attaques et administration pour Windows + XA
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%20%7C%2011%20%7C%20Server-0067c0)
 [![Licence](https://img.shields.io/badge/licence-MIT-informational)](LICENSE)
 
-[**Télécharger en français**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [Essayer la démo](#essayer-en-10-secondes) · [Comment ça marche](#comment-ça-marche) · [FAQ](#faq)
+[**Télécharger en français**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [Essayer la démo](#essayer-en-10-secondes) · [Comment ça marche](#comment-ça-marche) · [Compiler](#compiler-toi-même-en-français-ou-en-anglais) · [FAQ](#faq)
 
 <img src="assets/fr/overview-dark.png" width="900" alt="Vue d'ensemble de Vigie : processeur, mémoire, réseau, requêtes web, attaques et points à traiter">
 
@@ -180,9 +180,76 @@ télécharger. L'interface et les outils sont open source, et `build.ps1` permet
 application. L'interface française est dans [`wwwroot-fr/`](wwwroot-fr) ; la feuille de style et l'icône sont communes aux
 deux langues, dans [`wwwroot/`](wwwroot).
 
+## Compiler toi-même, en français ou en anglais
+
+Tu peux modifier l'interface et construire tes propres `Vigie.exe` et `VigieServeur.exe`, dans la langue de ton choix.
+
+> [!NOTE]
+> `build.ps1` part des `.exe` publiés et y met ton interface. Le code C# de l'agent et de la fenêtre n'est pas recompilé,
+> car sa source n'est pas dans ce dépôt.
+
+**1. Installe les outils** (une seule fois), puis ouvre une nouvelle fenêtre PowerShell :
+
 ```powershell
-.\build.ps1 -Base C:\Downloads\vigie-fr -Language fr   # dossier avec les deux .exe de la version française
+winget install --id Git.Git -e
+winget install --id Microsoft.DotNet.SDK.10 -e
+winget install --id Python.Python.3.13 -e
 ```
+
+**2. Récupère le dépôt :**
+
+```powershell
+git clone https://github.com/xjghnxhlh/Vigie.git
+cd Vigie
+```
+
+**3. Modifie l'interface**, si tu veux :
+
+| Langue | Pages | Page « Vigie ne répond pas » |
+|---|---|---|
+| **FR** | `wwwroot-fr/` | `tools/client-page/offline.fr.html` |
+| **EN** | `wwwroot/` | `tools/client-page/offline.html` |
+
+Les couleurs et l'icône sont communes aux deux langues : `wwwroot/app.css` et `wwwroot/icon.svg`.
+Pour voir tes changements sans compiler, lance `node tools/preview/server.js --fr` (sans `--fr` pour l'anglais).
+
+**4. Compile.** Les commandes téléchargent les fichiers publiés dans la bonne langue, puis construisent les tiens.
+
+**FR** · Version française, dans `dist-fr` :
+
+```powershell
+mkdir base-fr
+curl.exe -L -o base-fr\VigieServeur.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0-fr/VigieServeur.exe
+curl.exe -L -o base-fr\Vigie.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0-fr/Vigie.exe
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Base base-fr -Output dist-fr -Language fr
+```
+
+**EN** · Version anglaise, dans `dist-en` :
+
+```powershell
+mkdir base-en
+curl.exe -L -o base-en\VigieServeur.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0/VigieServeur.exe
+curl.exe -L -o base-en\Vigie.exe https://github.com/xjghnxhlh/Vigie/releases/download/v1.2.0/Vigie.exe
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Base base-en -Output dist-en -Language en
+```
+
+Le script affiche à la fin le SHA-256 des deux fichiers. Si tu n'as rien modifié, ce sont les mêmes que dans les notes de
+version.
+
+**5. Installe** tes fichiers comme ceux d'une version publiée : voir [Installation](#installation) ou
+[Mettre à jour](#mettre-à-jour-ou-changer-de-langue).
+
+<details>
+<summary><b>Si la construction s'arrête</b></summary>
+
+| Message | Que faire |
+|---|---|
+| `The executables in … are not in the requested language` | `-Base` contient les fichiers de l'autre langue. Utilise `base-fr` avec `-Language fr`, `base-en` avec `-Language en` |
+| `VigieServeur.exe not found in …` | Le dossier donné à `-Base` doit contenir les deux `.exe` |
+| `dotnet` ou `python` n'est pas reconnu | Ouvre une nouvelle fenêtre PowerShell après l'étape 1 |
+| `l'exécution de scripts est désactivée sur ce système` | Utilise la commande complète ci-dessus, avec `-ExecutionPolicy Bypass` |
+
+</details>
 
 ## FAQ
 
