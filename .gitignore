@@ -1,4 +1,23 @@
+# Build output
 bin/
 obj/
+dist/
+*.exe
+*.dll
+*.pdb
+
+# Screenshots work folder and browser profiles
+shots/
+_profile_*/
+
+# Editors, OS, local files
 node_modules/
+__pycache__/
+.vs/
+.vscode/
+.idea/
 *.user
+*.log
+.env
+Thumbs.db
+desktop.ini
