@@ -1,235 +1,224 @@
 <div align="center">
 
-<img src="assets/logo.svg" width="88" height="88" alt="Vigie logo">
+<img src="assets/logo.svg" width="88" height="88" alt="">
 
 # Vigie
 
-**The console that tells you what's happening on your server — before it becomes a problem.**
+**See what's happening on your home web server, and fix it, from one window.**
 
-![Platform](https://img.shields.io/badge/platform-Windows-0067c0)
-![Interface](https://img.shields.io/badge/interface-HTML%20%2F%20CSS%20%2F%20JS-f7df1e)
-![Network](https://img.shields.io/badge/network-local%20only-2dd4a7)
-![License](https://img.shields.io/badge/license-MIT-informational)
-![Open Source](https://img.shields.io/badge/open%20source-yes-success)
+Live monitoring, attack blocking and administration for Windows + XAMPP. Local network only.
 
-<img src="assets/apercu-clair.png" width="880" alt="Vigie overview, light theme">
+[![Release](https://img.shields.io/github/v/release/xjghnxhlh/Vigie?color=0067c0)](https://github.com/xjghnxhlh/Vigie/releases/latest)
+[![CI](https://github.com/xjghnxhlh/Vigie/actions/workflows/ci.yml/badge.svg)](https://github.com/xjghnxhlh/Vigie/actions/workflows/ci.yml)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20%7C%20Server-0067c0)
+![Dependencies](https://img.shields.io/badge/interface-zero%20dependencies-2ea44f)
+[![License](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
+
+[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Try the demo](#try-it-in-10-seconds) · [How it works](#how-it-works) · [FAQ](#faq)
+
+<img src="assets/overview-dark.png" width="900" alt="Vigie overview: CPU, memory, network, web requests, attacks and issues to fix">
 
 </div>
 
-## Contents
+## Why Vigie
 
-- [In short](#in-short)
-- [Download](#download)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [How it works](#how-it-works)
-- [Setting up your sites](#setting-up-your-sites)
-- [Interface language](#interface-language)
-- [Security, by design](#security-by-design)
-- [Requirements](#requirements)
-- [What's in this repository](#whats-in-this-repository)
-- [Try the interface without a server](#try-the-interface-without-a-server)
-- [Themes](#themes)
-- [Tech stack](#tech-stack)
-- [FAQ](#faq)
-- [Contributing](#contributing)
-- [License](#license)
+You host a few sites at home on a Windows PC with XAMPP. It works, until the disk fills up, a bot starts
+hammering `wp-login.php`, or a certificate expires and nobody notices.
 
-## In short
-
-You host one or more websites at home, on a Windows machine with XAMPP. It runs fine — until the
-day the disk fills up, an IP address starts hammering `wp-login.php`, or the HTTPS certificate
-expires without anyone seeing it coming.
-
-**Vigie** is a monitoring and administration console built for exactly that case: a small personal
-server, at home. It runs in two parts — a lightweight agent installed once on the server, and a
-client on your PC that connects to it over the local network — and gives you, at a glance, the real
-state of the machine: CPU, memory, web traffic, ongoing attacks, XAMPP services, certificates,
-backups, files, local network. All without ever opening a single port to the Internet.
-
-## Download
-
-Grab the latest build from the [Releases page](https://github.com/xjghnxhlh/Vigie/releases/latest):
-
-| File | What it is |
-|---|---|
-| `VigieServeur.exe` | The agent — install it once on the machine that hosts your sites |
-| `Vigie.exe` | The client — run it on your own PC to open the console |
-
-Both are self-contained Windows executables (no separate runtime to install). A SHA-256 checksum is
-published with every release.
+Vigie puts a small agent on the server and a window on your PC. You see problems as they appear, and most of them
+are one click away from being fixed. No cloud, no account, no port to open.
 
 ## Features
 
 | | |
 |---|---|
-| 📊 **Live overview** | CPU, memory, network, disks, updated continuously (real-time stream, no manual refresh) |
-| 🌐 **Web traffic** | Visitors, requests, error codes and Apache logs, parsed and ranked |
-| 🛡️ **Security & attacks** | Intrusion-attempt detection, IP banning, a one-click "lockdown mode" that cuts off external access |
-| ✅ **Security audit** | Checks for common weaknesses (exposed ports, full disk, expiring certificate…) with a suggested fix |
-| 🧩 **Services & processes** | Start, stop, restart Apache, MySQL, Windows services; see what's running and close a program |
-| 🔒 **Websites** | Checks that every site responds and that its HTTPS certificate is valid |
-| 📁 **Files** | Browse, upload, edit, download server files, with a trash bin |
-| 💾 **Backups & database** | Scheduled backups of sites and databases, kept locally |
-| 📡 **Local network** | List of connected devices, ping, new-device detection |
-| 🔔 **Alerts** | Windows notifications, and on Discord via a simple webhook |
-| 🎨 **4 themes** | Light, dark, graphite, navy — plus "automatic", which follows Windows |
-| ⌨️ **Command palette** | `Ctrl + K` to jump anywhere in the interface without the mouse |
+| 📊 **Live overview** | CPU, memory, network, disks and requests, streamed in real time, with a list of what needs fixing |
+| 🌐 **Web traffic** | Visitors, top pages, bots, error codes and Apache/PHP errors, parsed live from your logs |
+| 🛡️ **Attack blocking** | Spots SQL injection, path traversal, scanners and brute force, then bans the address in the Windows firewall |
+| 🚨 **Lockdown mode** | Cuts your sites off from the Internet in one click while your local network keeps working |
+| ✅ **Security audit** | A score and a concrete fix for each weakness: exposed `.env`, open phpMyAdmin, MySQL without a password… |
+| 🔒 **Websites** | Reads your Apache vhosts and checks uptime, response time, DNS and HTTPS certificates |
+| 🧩 **Services** | Start, stop and restart Apache, MySQL and Windows services, with automatic restart after a crash |
+| 📁 **Files** | Browse, edit and upload. Deleted files stay 30 days in the trash, and a broken Apache config is rolled back |
+| 💾 **Backups** | Daily archives of your sites, configuration and MySQL databases |
+| 📡 **Local network** | Connected devices, new device alerts, ping, traceroute, Wake-on-LAN |
+| 🔔 **Alerts** | Windows notifications, and Discord if you add a webhook |
+| ⌨️ **Command palette** | `Ctrl + K` to jump to any page or run an action |
 
 ## Screenshots
 
 <table>
 <tr>
-<td width="50%"><img src="assets/apercu-sombre.png" alt="Dark theme"><br><sub align="center">Dark</sub></td>
-<td width="50%"><img src="assets/apercu-graphite.png" alt="Graphite theme"><br><sub>Graphite</sub></td>
+<td width="50%"><img src="assets/security.png" alt="Security page: banned addresses, attackers and live detections"><br><sub><b>Security</b>: who is attacking, how, and who is already banned</sub></td>
+<td width="50%"><img src="assets/traffic.png" alt="Web traffic page: requests over time, top addresses, pages and browsers"><br><sub><b>Web traffic</b>: straight from the Apache logs</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/apercu-marine.png" alt="Navy theme"><br><sub>Navy</sub></td>
-<td width="50%" valign="middle">
-
-Every theme automatically adjusts the title bar and the window's native controls (background,
-buttons), not just the web page inside — including following Windows' light/dark mode.
-
-</td>
+<td><img src="assets/audit.png" alt="Security audit page: score and list of checks with fixes"><br><sub><b>Security audit</b>: a score, and how to improve it</sub></td>
+<td><img src="assets/sites.png" alt="Websites page: status, response time and certificate of each site"><br><sub><b>Websites</b>: uptime, DNS and certificates</sub></td>
+</tr>
+<tr>
+<td><img src="assets/command-palette.png" alt="Command palette opened over the overview"><br><sub><b>Command palette</b>: <code>Ctrl + K</code></sub></td>
+<td><img src="assets/overview-light.png" alt="Overview in the light theme"><br><sub><b>Light theme</b></sub></td>
+</tr>
+<tr>
+<td><img src="assets/overview-graphite.png" alt="Overview in the graphite theme"><br><sub><b>Graphite theme</b></sub></td>
+<td><img src="assets/overview-navy.png" alt="Overview in the navy theme"><br><sub><b>Navy theme</b></sub></td>
 </tr>
 </table>
 
-*(The addresses, domain names and accounts shown are examples — nothing real.)*
+<sub>Taken from the built-in demo: every name and address is fictional.</sub>
+
+## Try it in 10 seconds
+
+The whole interface runs with simulated data. You only need [Node.js](https://nodejs.org/), nothing else to install:
+
+```powershell
+git clone https://github.com/xjghnxhlh/Vigie.git
+cd Vigie
+node tools/preview/server.js
+```
+
+Then open `http://127.0.0.1:9601`.
+
+## Installation
+
+### Requirements
+
+- **Server**: Windows 10, 11 or Windows Server, with an administrator account.
+  [XAMPP](https://www.apachefriends.org/) is needed for the traffic, sites and database pages. Everything else works without it.
+- **Your PC**: Windows 10 or 11 on the same local network, with the
+  [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already there on most PCs).
+
+### Steps
+
+1. Download `Vigie.exe` and `VigieServeur.exe` from the
+   [latest release](https://github.com/xjghnxhlh/Vigie/releases/latest) into the same folder.
+2. Copy `VigieServeur.exe` to the server, run it there and accept the administrator prompt.
+   Write down the **fingerprint** shown at the end.
+3. Open `Vigie.exe` on your PC, click **Change the address** and enter the server's address.
+4. Check that the fingerprint is the same, then sign in with the server's Windows account.
+
+<details>
+<summary><b>Windows says "Windows protected your PC"</b></summary>
+
+The files are not signed, because code signing certificates are not free. Compare the SHA-256 with the one in the
+release notes first:
+
+```powershell
+Get-FileHash .\VigieServeur.exe, .\Vigie.exe
+```
+
+If they match, click **More info**, then **Run anyway**.
+</details>
+
+<details>
+<summary><b>Update or uninstall</b></summary>
+
+- **Update**: in Vigie, go to **Settings → Update Vigie** and choose the new `VigieServeur.exe`. If the new version
+  does not start, the server goes back to the previous one. Then replace `Vigie.exe` on your PC.
+- **Uninstall**: run `VigieServeur.exe` on the server and choose **3**.
+</details>
 
 ## How it works
 
-Vigie is a **client / agent** application designed to stay strictly private:
+```mermaid
+flowchart LR
+  subgraph pc [Your PC]
+    client["Vigie.exe<br/>window + notifications"]
+  end
+  subgraph server [Your server]
+    agent["VigieServeur.exe<br/>Windows service"]
+    agent --- windows["Windows: metrics, firewall,<br/>services, event logs"]
+    agent --- xampp["XAMPP: Apache logs,<br/>vhosts, MySQL"]
+  end
+  client <-->|"HTTPS, port 9443<br/>local network only"| agent
+```
 
-- **`VigieServeur`** is installed once on the machine that hosts the site. It's a Windows service
-  that exposes a local HTTPS API on port `9443`, **reachable only from the local network**.
-- **`Vigie`** (the client) runs on your PC. A WebView2 window displays the web interface shown
-  above — in this repository, that's the interface served from `wwwroot/`.
-- On the first connection, the client shows a **fingerprint** of the server's certificate that you
-  have to validate yourself (the *TOFU* principle, "trust on first use", like SSH): no external
-  certificate authority, no dependency on a third-party service.
-- Authentication reuses the **Windows account** already present on the server (the same one used
-  for Remote Desktop), with a lockout after 5 failed attempts and optional two-factor
-  authentication (TOTP).
-- The client stays connected through a continuous stream (*server-sent events*): charts and
-  counters move live, without polling the server in a loop.
+- **The agent** is a Windows service with an HTTPS API and a live event stream. It reads Windows counters, event logs
+  and Apache logs, and acts through standard tools such as the Windows firewall.
+- **The client** displays the interface that the agent serves, the one in [`wwwroot/`](wwwroot). Any browser on the
+  local network works too.
+- **Trust** works like SSH: the agent creates its own certificate and you confirm its fingerprint once.
+  The client warns you if it ever changes.
 
-## Setting up your sites
+### Security
 
-Vigie has no list of sites to fill in by hand: the **Websites** page reads the server's Apache
-(XAMPP) configuration directly.
+- Addresses outside the local network are refused, and the installer only opens the port for the local subnet.
+- 5 wrong passwords block the address for 15 minutes. Two-factor authentication (TOTP) is available.
+- Sensitive actions ask for the password again: power, updates, remote console, protected settings.
+- The remote PowerShell console is closed by default and closes itself after 30 minutes.
 
-- **Sites already hosted on the server**: as soon as a vhost exists in the Apache configuration
-  (`httpd-vhosts.conf`), it shows up automatically on the page with its HTTP status, response time,
-  uptime over time and HTTPS certificate state. Nothing to do on the Vigie side. If the XAMPP
-  folder isn't detected automatically, you can set it by hand in **Settings → XAMPP folder**.
-- **Any other site, even outside this server**: at the bottom of the Websites page, a free-text
-  field lets you type a URL (`https://my-other-site.com`) and click **"Watch this site"**. It's
-  added to monitoring immediately, and a **"Remove"** button lets you take it off at any time.
-- **HTTPS certificates**: if win-acme or certbot is installed on the server, a **"Renew the
-  certificate"** button appears directly on the page (it restarts Apache afterwards, so a password
-  confirmation is required). Otherwise, Vigie explains how to install win-acme.
-- **Access to files and backups in other folders** (for example a site that doesn't live under
-  `htdocs`): declare them in **Settings → Extra accessible folders**, one folder per line — they
-  then become visible on the server's Files and Backups pages.
-
-## Interface language
-
-The navigation chrome, login screen and dialogs automatically detect the browser's language
-(`navigator.language`): French if the machine is set to French, **English in every other case**.
-That mechanism lives in [`wwwroot/i18n.js`](wwwroot/i18n.js) — one dictionary per language plus a
-`t(key)` function — and depends on no external service. The page content itself
-(`wwwroot/pages.js`) is written in English; adding another language there means translating its
-strings directly. Adding a language to the chrome is a matter of copying the `en` dictionary in
-`i18n.js` and translating it.
-
-## Security, by design
-
-- No feature is reachable from the Internet: Vigie refuses anything that doesn't come from the
-  local network, and **port `9443` is never meant to be forwarded on the router**. There's nothing
-  to gain from doing so anyway, since the app itself only accepts LAN traffic.
-- The remote administration console (PowerShell) is **closed by default**; signing in with your
-  password opens it for a 30-minute window, after which it closes itself again.
-- 5 wrong passwords trigger a 15-minute lockout.
-- A deleted file stays for 30 days in a trash bin before it's permanently removed.
-
-## Requirements
-
-- Windows 10 or Windows 11 (or Windows Server) on the machine that will run `VigieServeur`.
-- [XAMPP](https://www.apachefriends.org/) (Apache + MySQL) so the web-traffic, sites and database
-  pages have something to show — the system pages (CPU, memory, processes, Windows services, local
-  network) work without it.
-- A Windows account with administrator rights on the server, used to sign in (the same one you'd
-  use for Remote Desktop).
-- Any Windows PC on the same local network to run the `Vigie` client.
+> [!WARNING]
+> Never forward port `9443` on your router. To reach Vigie from outside, use a VPN.
 
 ## What's in this repository
 
-The agent (`VigieServeur`) is a compiled Windows service; its code never existed as a separate
-project on this machine — only its web interface can be modified from the outside, as an embedded
-resource. This repository therefore gathers:
+| Path | Contents |
+|---|---|
+| `wwwroot/` | The whole interface: plain HTML, CSS and JavaScript |
+| `tools/preview/` | Demo server, screenshots and page checks |
+| `tools/patchres/` | [Mono.Cecil](https://github.com/jbevain/cecil) patcher that replaces the resources of a compiled .NET assembly |
+| `tools/extract_bundle.py`, `tools/rebundle.py` | Unpack and rebuild a .NET single-file executable |
+| `tools/client-page/` | The page shown when the server does not respond |
+| `build.ps1` | Puts your modified interface into the released executables |
 
-- **`wwwroot/`** — the complete source code of the interface: HTML/CSS/JS, no framework at all.
-- **`outils/`** — the toolchain that keeps this interface alive *without ever recompiling the
-  agent*:
-  - `extract_bundle.py` / `rebundle.py` — extract, then re-inject, the embedded resources of a
-    self-contained (*single-file*) .NET executable;
-  - `patchres/` — a low-level patcher written in C# (on top of
-    [Mono.Cecil](https://github.com/jbevain/cecil)) that replaces resources, string literals and
-    even hard-coded colors directly in the compiled assembly's metadata — with a `--verify` mode
-    that re-checks the result;
-  - `page-client/` — the two versions (before/after) of the "Vigie isn't responding" page, shown
-    by the client when it can't reach the agent;
-  - `apercu/server.js` — a fake Vigie server, used to preview and iterate on the interface with
-    demo data, without any real agent or server.
-- **`construire.ps1`** — rebuilds `VigieServeur.exe` (and `Vigie.exe`) with the up-to-date
-  interface, starting from the executables already installed.
-
-## Try the interface without a server
+**The C# source code of the agent and of the client is not published here**: they are provided as compiled files
+in the releases. The interface and the tools are open source, and `build.ps1` lets you customize the interface of
+the real application. It compares the agent's code before and after to prove that only the interface changed.
 
 ```powershell
-node outils/apercu/server.js wwwroot 9601
+.\build.ps1 -Base C:\Downloads\vigie   # folder with the two released .exe files
 ```
-
-then open `http://127.0.0.1:9601` — the full interface, with simulated data (traffic, attacks,
-network devices…), no installation required.
-
-## Themes
-
-The four themes live entirely in `wwwroot/app.css`, as CSS variables (`[data-theme="…"]`): colors,
-densities, everything is derived from there. The choice is made from the interface ("Appearance"
-icon, `Settings → Appearance`, or `Ctrl+K`) and is remembered per device. Adding a theme means
-adding a block to `app.css` and a line to `THEMES` (`app.js`).
-
-## Tech stack
-
-`WebView2` (client) · `ASP.NET` (agent, Windows service) · plain HTML / CSS / JS (interface) ·
-`Mono.Cecil` (compiled-resource patching) · Python & Node.js (build tooling)
 
 ## FAQ
 
-**Does Vigie open anything on the Internet?**
-No. The agent only listens on the local network (port `9443`). Nothing needs to be forwarded on
-your router, and the app refuses any connection that doesn't come from the LAN.
+<details>
+<summary><b>Does it send my data anywhere?</b></summary>
 
-**Does it work with any web server?**
-The current version is built around XAMPP (Apache + MySQL) on Windows, the most common setup for a
-home server. The monitoring pages (CPU, memory, network, processes, Windows services, local
-devices) work regardless of what you run.
+No. There is no telemetry and no account. The agent makes two kinds of outgoing requests: your public IP is read from
+`api.ipify.org` to check your DNS records (can be turned off in Settings), and alerts go to Discord if you add a
+webhook. It also visits the sites you monitor, to check that they respond.
+</details>
 
-**Is my data sent anywhere?**
-No. Everything stays between the agent and your own client, on your own network. The only optional
-outgoing calls are a Discord webhook you configure yourself for alerts, and an optional public-IP
-check against api.ipify.org — both can be turned off in Settings.
+<details>
+<summary><b>Does it work without XAMPP, or with Nginx or IIS?</b></summary>
 
-**Can I add other languages to the interface?**
-Yes — see [Interface language](#interface-language) above.
+System, processes, services, network, files and Remote Desktop protection work without XAMPP. Traffic analysis, site
+detection and database pages are built for XAMPP (Apache + MySQL/MariaDB). You can still monitor any URL by hand.
+</details>
+
+<details>
+<summary><b>Can it ban me by mistake?</b></summary>
+
+Local addresses, the server, your router and your own public IP are never banned automatically. You can add others to
+the whitelist in Settings.
+</details>
+
+<details>
+<summary><b>A site is missing, or lives outside <code>htdocs</code></b></summary>
+
+Sites come from the Apache vhosts. If XAMPP is not in a usual place, set its folder in **Settings → XAMPP folder**.
+For files and backups outside `htdocs`, add the folder in **Settings → Extra accessible folders**.
+</details>
+
+<details>
+<summary><b>Where are the logs and the backups?</b></summary>
+
+On the server, in `C:\ProgramData\Vigie\vigie.log` and `C:\VigieBackups`. The backup folder can be changed.
+</details>
+
+<details>
+<summary><b>Why is it called VigieServeur?</b></summary>
+
+*Vigie* is French for a ship's lookout, and *serveur* means server.
+</details>
 
 ## Contributing
 
-Issues and pull requests are welcome, in particular for the web interface in `wwwroot/` and the
-build tooling in `outils/`. The compiled agent (`VigieServeur`) has no separate source project on
-this machine (see [What's in this repository](#whats-in-this-repository)), so changes to its
-embedded resources go through the patcher in `outils/patchres/`.
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the demo, check your
+changes and test them in the real application. For a vulnerability, see [SECURITY.md](SECURITY.md).
+
+If Vigie is useful to you, a ⭐ helps other people find it.
 
 ## License
 
