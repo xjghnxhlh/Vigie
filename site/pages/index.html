@@ -1,0 +1,118 @@
+<!--{"key":"home","title":"Vigie — monitoring and attack blocking for Windows + XAMPP servers","description":"Free dashboard for a home web server on Windows and XAMPP: live monitoring, automatic blocking of attacks in the Windows firewall, security audit and one-click fixes. Local network only."}-->
+<section class="hero">
+  <h1>See who is attacking your Windows web server. Then block them.</h1>
+  <div>
+    <p>Vigie watches a home server running Windows and XAMPP, bans attackers in the Windows firewall, and lets you fix what is wrong from one window. Free, local network only, no account.</p>
+    <div class="actions">
+      <a class="button main" href="{{release}}">Download for Windows</a>
+      <a class="button" href="{{demo}}">Open the demo full screen</a>
+    </div>
+    <p class="small">Version 1.2.0 in English. Also available <a href="{{up}}fr/" hreflang="fr">in French</a>.</p>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="demo-bar">
+    <div class="choices">
+      <button type="button" data-page="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-page="security" aria-pressed="false">Attacks</button>
+      <button type="button" data-page="traffic" aria-pressed="false">Traffic</button>
+      <button type="button" data-page="audit" aria-pressed="false">Audit</button>
+      <button type="button" data-page="sites" aria-pressed="false">Websites</button>
+    </div>
+    <div class="choices themes">
+      <button type="button" data-set-theme="light">Light</button>
+      <button type="button" data-set-theme="dark">Dark</button>
+      <button type="button" data-set-theme="graphite">Graphite</button>
+      <button type="button" data-set-theme="navy">Navy</button>
+    </div>
+  </div>
+  <div class="window">
+    <iframe id="demo-frame" src="{{demo}}" title="Vigie running with made-up data" loading="lazy"></iframe>
+    <a class="still" href="{{demo}}"><img src="{{up}}img/en/overview-dark.webp" width="1600" height="1000" alt="Vigie overview: CPU, memory, network, requests, attacks and what needs fixing"></a>
+  </div>
+  <p class="small">This is the real interface with made-up data. Click anywhere, nothing can break.</p>
+</section>
+
+<section id="features">
+  <h2>Three questions you can answer at a glance</h2>
+  <p>A small agent runs on the server. The window on your PC shows what it sees, as it happens.</p>
+
+  <div class="show">
+    <div>
+      <h3>Who is attacking me?</h3>
+      <p>Vigie reads the Apache logs live and spots SQL injection, path traversal, scanners and password guessing. The address is banned in the Windows firewall, for a day or for good.</p>
+    </div>
+    <img src="{{up}}img/en/security.webp" width="1600" height="1000" loading="lazy" alt="Security page: banned addresses, attackers and live detections">
+  </div>
+  <div class="show">
+    <div>
+      <h3>What did I leave open?</h3>
+      <p>The audit gives a score and a concrete fix for each weakness: an exposed <code>.env</code> file, an open phpMyAdmin, MySQL without a password.</p>
+    </div>
+    <img src="{{up}}img/en/audit.webp" width="1600" height="1000" loading="lazy" alt="Security audit: a score and the list of checks with their fixes">
+  </div>
+  <div class="show">
+    <div>
+      <h3>Are my sites still up?</h3>
+      <p>Your sites come from the Apache configuration. Vigie checks that they respond, how fast, where their DNS points and when the HTTPS certificate expires.</p>
+    </div>
+    <img src="{{up}}img/en/sites.webp" width="1600" height="1000" loading="lazy" alt="Websites page: status, response time and certificate of each site">
+  </div>
+
+  <dl class="rest">
+    <div><dt>Lockdown</dt><dd>One click cuts your sites off from the Internet. Your local network keeps working.</dd></div>
+    <div><dt>Services</dt><dd>Start, stop and restart Apache, MySQL and Windows services, with automatic restart after a crash.</dd></div>
+    <div><dt>Files</dt><dd>Edit and upload from your PC. Deleted files stay 30 days in the trash, and a broken Apache configuration is rolled back.</dd></div>
+    <div><dt>Backups</dt><dd>A daily archive of your sites, configuration and MySQL databases.</dd></div>
+    <div><dt>Local network</dt><dd>Connected devices, an alert when a new one appears, ping and Wake-on-LAN.</dd></div>
+    <div><dt>Alerts</dt><dd>Windows notifications, and Discord if you add a webhook.</dd></div>
+  </dl>
+</section>
+
+<section id="video">
+  <h2>Watch the guided tour</h2>
+  <p>Three minutes, every page of the menu.</p>
+  <div class="video"><a id="play" href="https://www.youtube.com/watch?v={{video}}" data-video="{{video}}" aria-label="Play the guided tour of Vigie"><img src="{{up}}img/video.jpg" width="1280" height="720" loading="lazy" alt=""></a></div>
+  <p class="small">The video is loaded from YouTube when you click.</p>
+</section>
+
+<section id="install" class="install">
+  <div>
+    <h2>Install it in four steps</h2>
+    <ol class="steps">
+      <li>Download <code>Vigie.exe</code> and <code>VigieServeur.exe</code> from the <a href="{{release}}">release page</a>.</li>
+      <li>Copy <code>VigieServeur.exe</code> to the server, run it there and accept the administrator prompt. Write down the fingerprint shown at the end.</li>
+      <li>Open <code>Vigie.exe</code> on your PC, click <b>Change the address</b> and enter the server's address.</li>
+      <li>Check that the fingerprint is the same, then sign in with the server's Windows account.</li>
+    </ol>
+  </div>
+  <div class="facts">
+    <h3>Good to know first</h3>
+    <ul>
+      <li>Windows 10, 11 or Windows Server. XAMPP is needed for the traffic, websites and database pages.</li>
+      <li>The files are not signed, so Windows shows a warning. Compare the SHA-256 with the release notes.</li>
+      <li>The interface and the tools are open source. The C# code of the agent and of the window is not published: they come as compiled files.</li>
+      <li>Never open port <code>9443</code> on your router. To reach Vigie from outside, use a VPN.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <div class="faq">
+    <details><summary>Does it send my data anywhere?</summary><p>No telemetry and no account. The agent asks api.ipify.org for your public address to check your DNS records, which you can turn off, and sends alerts to Discord only if you add a webhook.</p></details>
+    <details><summary>Does it work without XAMPP, or with Nginx or IIS?</summary><p>System, processes, services, network, files and Remote Desktop protection work without XAMPP. Traffic analysis, site detection and the database pages are made for Apache and MySQL or MariaDB from XAMPP.</p></details>
+    <details><summary>Can it ban me by mistake?</summary><p>Local addresses, the server, your router and your own public address are never banned automatically. You can add others to the whitelist.</p></details>
+    <details><summary>Can I change the interface?</summary><p>Yes. It is plain HTML, CSS and JavaScript, and <a href="{{repo}}#build-it-yourself-in-english-or-french">a script puts your version into the application</a>.</p></details>
+  </div>
+</section>
+
+<section id="guides">
+  <h2>Guides</h2>
+  <p>With commands you can use today, with or without Vigie.</p>
+  <div class="guides">
+    <a href="{{home}}guides/block-brute-force-apache-windows/"><h3>Block brute-force attacks on Apache for Windows</h3><p>Find the attackers in the logs, ban them in the Windows firewall, and what to use instead of Fail2ban.</p></a>
+    <a href="{{home}}guides/secure-xampp/"><h3>Secure XAMPP before you open it to the Internet</h3><p>The default settings to change in MySQL, phpMyAdmin, Apache and the firewall.</p></a>
+  </div>
+</section>

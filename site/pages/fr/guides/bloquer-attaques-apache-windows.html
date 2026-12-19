@@ -1,0 +1,44 @@
+<!--{"key":"block","title":"Bloquer les attaques par force brute sur Apache sous Windows (XAMPP)","description":"Trouver les adresses qui attaquent ton serveur Apache sous Windows, les bannir dans le pare-feu avec PowerShell, protéger wp-login.php et phpMyAdmin, et choisir une alternative à Fail2ban pour Windows."}-->
+<article>
+<h1>Bloquer les attaques sur Apache sous Windows</h1>
+<p class="lead">Un serveur web accessible depuis Internet est testé par des robots en quelques heures, même un petit serveur à la maison. Voici comment le voir, l'arrêter à la main, puis ne plus avoir à le faire à la main.</p>
+
+<h2>1. Trouver qui attaque</h2>
+<p>Avec XAMPP, Apache note chaque requête dans <code>C:\xampp\apache\logs\access.log</code>. Si tes hôtes virtuels ont leur propre <code>CustomLog</code>, prends ce fichier-là. Cette commande PowerShell affiche les dix adresses qui demandent le plus souvent les pages préférées des attaquants :</p>
+<pre><code>Select-String -Path C:\xampp\apache\logs\access.log -Pattern 'wp-login\.php|xmlrpc\.php|\.env|phpmyadmin' |
+  ForEach-Object { ($_.Line -split ' ')[0] } |
+  Group-Object | Sort-Object Count -Descending |
+  Select-Object -First 10 Count, Name</code></pre>
+<p>Des centaines de requêtes vers <code>wp-login.php</code> depuis une seule adresse, ce sont des essais de mots de passe. Des requêtes vers <code>/.env</code> ou <code>/phpmyadmin</code> sur un site qui n'a ni l'un ni l'autre, ce sont des scanners.</p>
+<p class="note">Si ton site est derrière un proxy comme Cloudflare, le journal montre l'adresse du proxy, pas celle de l'attaquant. Ne la bannis pas, tu bloquerais tes visiteurs. Bloque l'attaquant dans les réglages du proxy.</p>
+
+<h2>2. Bannir une adresse dans le pare-feu Windows</h2>
+<p>Ouvre PowerShell en administrateur. Remplace l'adresse d'exemple par celle que tu as trouvée :</p>
+<pre><code>New-NetFirewallRule -DisplayName "Ban 203.0.113.42" -Direction Inbound -RemoteAddress 203.0.113.42 -Action Block</code></pre>
+<p>Pour enlever le blocage plus tard :</p>
+<pre><code>Remove-NetFirewallRule -DisplayName "Ban 203.0.113.42"</code></pre>
+<p>Avant de bannir, vérifie que ce n'est pas ta propre adresse. Les adresses changent aussi de propriétaire : un ou deux jours suffisent en général.</p>
+
+<h2>3. Fermer les portes où ils frappent</h2>
+<p>Bannir ne traite que le symptôme. Si tu te connectes seulement depuis chez toi, dis à Apache de refuser tous les autres. Ajoute ceci dans l'hôte virtuel de ton site WordPress, avec la plage de ton réseau :</p>
+<pre><code>&lt;Files "wp-login.php"&gt;
+    Require ip 192.168.1.0/24
+&lt;/Files&gt;</code></pre>
+<p>Pour phpMyAdmin, ouvre <code>C:\xampp\apache\conf\extra\httpd-xampp.conf</code> et vérifie que son bloc contient toujours <code>Require local</code>. Teste la configuration avant de redémarrer Apache :</p>
+<pre><code>C:\xampp\apache\bin\httpd.exe -t</code></pre>
+
+<h2>4. Le rendre automatique</h2>
+<p>Sous Linux, on utilise en général Fail2ban, qui n'est pas fait pour Windows. Ces outils y font un travail proche :</p>
+<div class="scroll"><table>
+<tr><th>Outil</th><th>Bon choix si</th></tr>
+<tr><td><a href="https://github.com/DigitalRuby/IPBan">IPBan</a></td><td>Tu veux surtout protéger le Bureau à distance, OpenSSH ou une base de données. D'autres journaux s'ajoutent dans son fichier de configuration.</td></tr>
+<tr><td><a href="https://docs.crowdsec.net/u/getting_started/installation/windows">CrowdSec</a></td><td>Tu veux des listes de blocage partagées et tu as plusieurs serveurs. Tu choisis toi-même les journaux à lire, et tu ajoutes son composant pour le pare-feu Windows.</td></tr>
+<tr><td><a href="{{home}}">Vigie</a></td><td>Tu as XAMPP à la maison et tu veux une fenêtre qui montre les attaques, les bannit, et surveille aussi les sites, les services et les sauvegardes.</td></tr>
+</table></div>
+
+<div class="vigie">
+<h2>Ce que fait Vigie</h2>
+<p>Vigie lit les journaux Apache en direct, donne une note à chaque adresse et la bannit dans le pare-feu Windows quand la note est trop haute. Les adresses locales, ta box et ta propre adresse publique ne sont jamais bannies automatiquement.</p>
+<div class="actions"><a class="button main" href="{{demo}}#security">Voir dans la démo</a><a class="button" href="{{release}}">Télécharger</a></div>
+</div>
+</article>

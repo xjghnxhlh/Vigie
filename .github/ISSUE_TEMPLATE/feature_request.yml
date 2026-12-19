@@ -1,0 +1,15 @@
+name: Idea / Idée
+description: Something Vigie should do. English or French, both are fine.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do? / Que veux-tu faire ?
+      description: The situation on your server, and what is missing today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would it work? / Comment ça marcherait ?

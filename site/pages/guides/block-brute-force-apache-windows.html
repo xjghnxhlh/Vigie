@@ -1,0 +1,44 @@
+<!--{"key":"block","title":"Block brute-force attacks on Apache for Windows (XAMPP)","description":"Find the addresses attacking your Apache server on Windows, ban them in the Windows firewall with PowerShell, protect wp-login.php and phpMyAdmin, and choose a Fail2ban alternative for Windows."}-->
+<article>
+<h1>Block brute-force attacks on Apache for Windows</h1>
+<p class="lead">A web server reachable from the Internet gets probed within hours, even a small one at home. Here is how to see it, stop it by hand, and then stop doing it by hand.</p>
+
+<h2>1. Find who is attacking</h2>
+<p>With XAMPP, Apache writes every request to <code>C:\xampp\apache\logs\access.log</code>. If your virtual hosts have their own <code>CustomLog</code>, use that file instead. This PowerShell command lists the ten addresses that ask most often for pages attackers like:</p>
+<pre><code>Select-String -Path C:\xampp\apache\logs\access.log -Pattern 'wp-login\.php|xmlrpc\.php|\.env|phpmyadmin' |
+  ForEach-Object { ($_.Line -split ' ')[0] } |
+  Group-Object | Sort-Object Count -Descending |
+  Select-Object -First 10 Count, Name</code></pre>
+<p>Hundreds of requests to <code>wp-login.php</code> from one address is password guessing. Requests for <code>/.env</code> or <code>/phpmyadmin</code> on a site that has neither are scanners.</p>
+<p class="note">If your site is behind a proxy such as Cloudflare, the log shows the proxy's address, not the attacker's. Do not ban it: you would block your visitors. Block the attacker in the proxy's own settings.</p>
+
+<h2>2. Ban an address in the Windows firewall</h2>
+<p>Open PowerShell as administrator. Replace the example address with the one you found:</p>
+<pre><code>New-NetFirewallRule -DisplayName "Ban 203.0.113.42" -Direction Inbound -RemoteAddress 203.0.113.42 -Action Block</code></pre>
+<p>To remove the ban later:</p>
+<pre><code>Remove-NetFirewallRule -DisplayName "Ban 203.0.113.42"</code></pre>
+<p>Before you ban, check that the address is not yours. Addresses also change hands, so a ban of a day or two is usually enough.</p>
+
+<h2>3. Close the doors they are knocking on</h2>
+<p>Banning treats the symptom. If you only sign in from home, let Apache refuse everybody else. Add this to the virtual host of your WordPress site, with the range of your own network:</p>
+<pre><code>&lt;Files "wp-login.php"&gt;
+    Require ip 192.168.1.0/24
+&lt;/Files&gt;</code></pre>
+<p>For phpMyAdmin, open <code>C:\xampp\apache\conf\extra\httpd-xampp.conf</code> and check that its block still contains <code>Require local</code>. Test the configuration before restarting Apache:</p>
+<pre><code>C:\xampp\apache\bin\httpd.exe -t</code></pre>
+
+<h2>4. Make it automatic</h2>
+<p>On Linux the usual answer is Fail2ban, which is not made for Windows. These tools do a similar job there:</p>
+<div class="scroll"><table>
+<tr><th>Tool</th><th>Good choice when</th></tr>
+<tr><td><a href="https://github.com/DigitalRuby/IPBan">IPBan</a></td><td>You mostly want to protect Remote Desktop, OpenSSH or a database. Other logs can be added in its configuration file.</td></tr>
+<tr><td><a href="https://docs.crowdsec.net/u/getting_started/installation/windows">CrowdSec</a></td><td>You want shared blocklists and several servers. You choose the logs to read yourself, and add its Windows firewall component to block.</td></tr>
+<tr><td><a href="{{home}}">Vigie</a></td><td>You run XAMPP at home and want a window that shows the attacks, bans them, and also watches the sites, services and backups.</td></tr>
+</table></div>
+
+<div class="vigie">
+<h2>What Vigie does with this</h2>
+<p>It reads the Apache logs live, gives each address a score, and bans it in the Windows firewall when the score is too high. Local addresses, your router and your own public address are never banned automatically.</p>
+<div class="actions"><a class="button main" href="{{demo}}#security">See it in the demo</a><a class="button" href="{{release}}">Download</a></div>
+</div>
+</article>

@@ -1,0 +1,48 @@
+<!--{"key":"secure","title":"Sécuriser XAMPP sous Windows avant de l'ouvrir à Internet","description":"Liste pratique pour sécuriser XAMPP sous Windows : mot de passe root MySQL, bind-address, phpMyAdmin, fichiers .env et .git, liste des dossiers, ports du pare-feu, HTTPS et sauvegardes."}-->
+<article>
+<h1>Sécuriser XAMPP avant de l'ouvrir à Internet</h1>
+<p class="lead">XAMPP est réglé pour le développement : tout est ouvert pour que tout marche. Ses auteurs disent qu'il n'est pas prévu pour la production. Si tu héberges quand même un petit site chez toi avec, change au moins ceci.</p>
+
+<h2>1. Donner un mot de passe à MySQL, et le garder local</h2>
+<p>Le compte <code>root</code> n'a pas de mot de passe à l'origine. Ouvre le shell de XAMPP, lance <code>mysql -u root</code>, puis :</p>
+<pre><code>ALTER USER 'root'@'localhost' IDENTIFIED BY 'un-mot-de-passe-long-et-unique';</code></pre>
+<p>phpMyAdmin doit maintenant le demander. Dans <code>C:\xampp\phpMyAdmin\config.inc.php</code> :</p>
+<pre><code>$cfg['Servers'][$i]['auth_type'] = 'cookie';</code></pre>
+<p>Puis, dans <code>C:\xampp\mysql\bin\my.ini</code>, sous <code>[mysqld]</code>, fais en sorte que la base n'écoute que le serveur lui-même :</p>
+<pre><code>bind-address=127.0.0.1</code></pre>
+<p>Redémarre MySQL. Donne à chaque site son propre compte au lieu de <code>root</code>.</p>
+
+<h2>2. Garder phpMyAdmin hors d'Internet</h2>
+<p>Dans <code>C:\xampp\apache\conf\extra\httpd-xampp.conf</code>, le bloc de phpMyAdmin doit contenir <code>Require local</code>. Beaucoup de tutoriels conseillent de le remplacer par <code>Require all granted</code> pour supprimer le message « Accès interdit ». Annule ce changement, et passe par le Bureau à distance ou un VPN.</p>
+
+<h2>3. Cacher les fichiers qui ne doivent jamais être servis</h2>
+<p>Un fichier <code>.env</code> contient des mots de passe, et un dossier <code>.git</code> contient tout ton code source. Les scanners cherchent les deux toute la journée. Ajoute ceci dans <code>C:\xampp\apache\conf\httpd.conf</code> :</p>
+<pre><code>&lt;FilesMatch "^\.env"&gt;
+    Require all denied
+&lt;/FilesMatch&gt;
+RedirectMatch 404 "/\.git"
+ServerTokens Prod
+ServerSignature Off</code></pre>
+<p>Dans le même fichier, enlève <code>Indexes</code> de la ligne <code>Options</code> du dossier <code>htdocs</code>, pour qu'Apache arrête d'afficher le contenu des dossiers sans page d'accueil. Supprime <code>C:\xampp\htdocs\dashboard</code>, la page de bienvenue de XAMPP, si tu ne t'en sers pas.</p>
+<p>Vérifie la configuration, puis redémarre Apache :</p>
+<pre><code>C:\xampp\apache\bin\httpd.exe -t</code></pre>
+
+<h2>4. Ouvrir deux ports, pas plus</h2>
+<p>Sur ta box, redirige seulement <code>80</code> et <code>443</code> vers le serveur. Ne redirige jamais 3306 (MySQL), 3389 (Bureau à distance) ni 21 (FTP). Si tu n'utilises pas FileZilla, Mercury et Tomcat, laisse-les arrêtés.</p>
+
+<h2>5. Activer HTTPS</h2>
+<p>Les certificats Let's Encrypt sont gratuits. Sous Windows, <a href="https://www.win-acme.com/">win-acme</a> les demande et les renouvelle tout seul. Vérifie de temps en temps que le renouvellement a bien eu lieu.</p>
+
+<h2>6. Sauvegarder et mettre à jour</h2>
+<p>Copie chaque jour <code>htdocs</code>, la configuration Apache et un <code>mysqldump</code> de chaque base sur un autre disque. Suis les nouvelles versions de XAMPP, de PHP, et surtout de WordPress et de ses extensions.</p>
+
+<h2>7. Regarder depuis l'extérieur</h2>
+<p>Coupe le Wi-Fi de ton téléphone et essaie <code>https://ton-site/.env</code>, <code>/phpmyadmin</code> et <code>/.git/config</code>. Chaque adresse doit répondre par une erreur.</p>
+
+<div class="vigie">
+<h2>Laisse Vigie vérifier pour toi</h2>
+<p>Son audit de sécurité cherche ce genre de problèmes, donne une note et explique comment régler chacun. Vigie surveille aussi tes certificats et fait la sauvegarde quotidienne.</p>
+<div class="actions"><a class="button main" href="{{demo}}#audit">Voir l'audit dans la démo</a><a class="button" href="{{release}}">Télécharger</a></div>
+</div>
+<p>Ensuite : <a href="{{home}}guides/bloquer-attaques-apache-windows/">bloquer les attaques sur Apache sous Windows</a>.</p>
+</article>

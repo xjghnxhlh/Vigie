@@ -1,0 +1,48 @@
+<!--{"key":"secure","title":"Secure XAMPP on Windows before you open it to the Internet","description":"A practical XAMPP security checklist for Windows: MySQL root password, bind-address, phpMyAdmin, .env and .git files, directory listing, firewall ports, HTTPS and backups."}-->
+<article>
+<h1>Secure XAMPP before you open it to the Internet</h1>
+<p class="lead">XAMPP is configured for development: everything is open so that everything works. Its authors say it is not meant for production. If you still host a small site at home with it, change at least the following.</p>
+
+<h2>1. Give MySQL a password, and keep it local</h2>
+<p>The <code>root</code> account has no password by default. Open the XAMPP shell, run <code>mysql -u root</code>, then:</p>
+<pre><code>ALTER USER 'root'@'localhost' IDENTIFIED BY 'a-long-unique-password';</code></pre>
+<p>phpMyAdmin now needs to ask for it. In <code>C:\xampp\phpMyAdmin\config.inc.php</code>:</p>
+<pre><code>$cfg['Servers'][$i]['auth_type'] = 'cookie';</code></pre>
+<p>Then, in <code>C:\xampp\mysql\bin\my.ini</code>, under <code>[mysqld]</code>, make the database listen only to the server itself:</p>
+<pre><code>bind-address=127.0.0.1</code></pre>
+<p>Restart MySQL. Give each site its own database account instead of <code>root</code>.</p>
+
+<h2>2. Keep phpMyAdmin off the Internet</h2>
+<p>In <code>C:\xampp\apache\conf\extra\httpd-xampp.conf</code>, the phpMyAdmin block must contain <code>Require local</code>. Many tutorials tell you to replace it with <code>Require all granted</code> to fix an "Access forbidden" message. Undo that, and use Remote Desktop or a VPN instead.</p>
+
+<h2>3. Hide the files that should never be served</h2>
+<p>A <code>.env</code> file contains passwords, and a <code>.git</code> folder contains your whole source code. Scanners look for both all day. Add this to <code>C:\xampp\apache\conf\httpd.conf</code>:</p>
+<pre><code>&lt;FilesMatch "^\.env"&gt;
+    Require all denied
+&lt;/FilesMatch&gt;
+RedirectMatch 404 "/\.git"
+ServerTokens Prod
+ServerSignature Off</code></pre>
+<p>In the same file, remove <code>Indexes</code> from the <code>Options</code> line of the <code>htdocs</code> folder, so that Apache stops listing folders without an index page. Delete <code>C:\xampp\htdocs\dashboard</code>, the XAMPP welcome page, if you do not use it.</p>
+<p>Check the configuration, then restart Apache:</p>
+<pre><code>C:\xampp\apache\bin\httpd.exe -t</code></pre>
+
+<h2>4. Open two ports, not more</h2>
+<p>On your router, forward only <code>80</code> and <code>443</code> to the server. Never forward 3306 (MySQL), 3389 (Remote Desktop) or 21 (FTP). If you do not use FileZilla, Mercury and Tomcat, leave them stopped.</p>
+
+<h2>5. Turn on HTTPS</h2>
+<p>Let's Encrypt certificates are free. On Windows, <a href="https://www.win-acme.com/">win-acme</a> requests them and renews them automatically. Check now and then that the renewal really happened.</p>
+
+<h2>6. Back up, and update</h2>
+<p>Copy <code>htdocs</code>, the Apache configuration and a <code>mysqldump</code> of each database to another disk every day. Follow new versions of XAMPP, of PHP, and above all of WordPress and its plugins.</p>
+
+<h2>7. Look at it from outside</h2>
+<p>Turn off Wi-Fi on your phone and try <code>https://your-site/.env</code>, <code>/phpmyadmin</code> and <code>/.git/config</code>. Each one must answer with an error.</p>
+
+<div class="vigie">
+<h2>Let Vigie check it for you</h2>
+<p>Its security audit looks for this kind of problem, gives a score and says how to fix each one. It also watches your certificates and makes the daily backup.</p>
+<div class="actions"><a class="button main" href="{{demo}}#audit">See the audit in the demo</a><a class="button" href="{{release}}">Download</a></div>
+</div>
+<p>Next: <a href="{{home}}guides/block-brute-force-apache-windows/">block brute-force attacks on Apache for Windows</a>.</p>
+</article>

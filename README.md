@@ -16,7 +16,7 @@ Live monitoring, attack blocking and administration for Windows + XAMPP. Local n
 ![Dependencies](https://img.shields.io/badge/interface-zero%20dependencies-2ea44f)
 [![License](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Watch the video](https://www.youtube.com/watch?v=WUv8QILIIJY) · [Try the demo](#try-it-in-10-seconds) · [How it works](#how-it-works) · [Build](#build-it-yourself-in-english-or-french) · [FAQ](#faq)
+[**Download**](https://github.com/xjghnxhlh/Vigie/releases/latest) · [Watch the video](https://www.youtube.com/watch?v=WUv8QILIIJY) · [**Try it online**](https://xjghnxhlh.github.io/Vigie/demo/) · [How it works](#how-it-works) · [Build](#build-it-yourself-in-english-or-french) · [FAQ](#faq)
 
 <img src="assets/overview-dark.png" width="900" alt="Vigie overview: CPU, memory, network, web requests, attacks and issues to fix">
 
@@ -85,9 +85,11 @@ are one click away from being fixed. No cloud, no account, no port to open.
 
 <sub>Taken from the built-in demo: every name and address is fictional.</sub>
 
-## Try it in 10 seconds
+## Try it right now
 
-The whole interface runs with simulated data. You only need [Node.js](https://nodejs.org/), nothing else to install:
+**[Open the online demo](https://xjghnxhlh.github.io/Vigie/demo/)**: the whole interface in your browser, with made-up data. Nothing to install.
+
+To run it on your PC, you only need [Node.js](https://nodejs.org/):
 
 ```powershell
 git clone https://github.com/xjghnxhlh/Vigie.git
@@ -176,6 +178,7 @@ flowchart LR
 | `wwwroot/` | The whole interface in English: plain HTML, CSS and JavaScript |
 | `wwwroot-fr/` | The French pages. The style sheet and the icon come from `wwwroot/` |
 | `tools/preview/` | Demo server, screenshots and page checks |
+| `site/`, `tools/site/` | The [website](https://xjghnxhlh.github.io/Vigie/), with the online demo and the guides |
 | `tools/patchres/` | [Mono.Cecil](https://github.com/jbevain/cecil) patcher that replaces the resources of a compiled .NET assembly |
 | `tools/extract_bundle.py`, `tools/rebundle.py` | Unpack and rebuild a .NET single-file executable |
 | `tools/client-page/` | The page shown when the server does not respond |
@@ -296,6 +299,11 @@ On the server, in `C:\ProgramData\Vigie\vigie.log` and `C:\VigieBackups`. The ba
 
 *Vigie* is French for a ship's lookout, and *serveur* means server.
 </details>
+
+## Guides
+
+- [Block brute-force attacks on Apache for Windows](https://xjghnxhlh.github.io/Vigie/guides/block-brute-force-apache-windows/)
+- [Secure XAMPP before you open it to the Internet](https://xjghnxhlh.github.io/Vigie/guides/secure-xampp/)
 
 ## Contributing
 

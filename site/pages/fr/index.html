@@ -1,0 +1,118 @@
+<!--{"key":"home","title":"Vigie — surveiller et protéger un serveur web Windows + XAMPP","description":"Tableau de bord gratuit pour un serveur web à la maison sous Windows et XAMPP : surveillance en direct, blocage automatique des attaques dans le pare-feu Windows, audit de sécurité. Réseau local uniquement."}-->
+<section class="hero">
+  <h1>Vois qui attaque ton serveur web Windows. Et bloque-le.</h1>
+  <div>
+    <p>Vigie surveille un serveur à la maison sous Windows et XAMPP, bannit les attaquants dans le pare-feu Windows et te laisse réparer ce qui ne va pas depuis une seule fenêtre. Gratuit, sur ton réseau local, sans compte.</p>
+    <div class="actions">
+      <a class="button main" href="{{release}}">Télécharger pour Windows</a>
+      <a class="button" href="{{demo}}">Ouvrir la démo en grand</a>
+    </div>
+    <p class="small">Version 1.2.0 en français. Existe aussi <a href="{{up}}" hreflang="en">en anglais</a>.</p>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="demo-bar">
+    <div class="choices">
+      <button type="button" data-page="overview" aria-pressed="true">Vue d'ensemble</button>
+      <button type="button" data-page="security" aria-pressed="false">Attaques</button>
+      <button type="button" data-page="traffic" aria-pressed="false">Trafic</button>
+      <button type="button" data-page="audit" aria-pressed="false">Audit</button>
+      <button type="button" data-page="sites" aria-pressed="false">Sites web</button>
+    </div>
+    <div class="choices themes">
+      <button type="button" data-set-theme="light">Clair</button>
+      <button type="button" data-set-theme="dark">Sombre</button>
+      <button type="button" data-set-theme="graphite">Graphite</button>
+      <button type="button" data-set-theme="navy">Marine</button>
+    </div>
+  </div>
+  <div class="window">
+    <iframe id="demo-frame" src="{{demo}}" title="Vigie avec des données fictives" loading="lazy"></iframe>
+    <a class="still" href="{{demo}}"><img src="{{up}}img/fr/overview-dark.webp" width="1600" height="1000" alt="Vue d'ensemble de Vigie : processeur, mémoire, réseau, requêtes, attaques et points à traiter"></a>
+  </div>
+  <p class="small">C'est la vraie interface, avec des données fictives. Clique partout, tu ne peux rien casser.</p>
+</section>
+
+<section id="features">
+  <h2>Trois questions, une réponse d'un coup d'œil</h2>
+  <p>Un petit agent tourne sur le serveur. La fenêtre sur ton PC montre ce qu'il voit, au moment où ça arrive.</p>
+
+  <div class="show">
+    <div>
+      <h3>Qui m'attaque ?</h3>
+      <p>Vigie lit les journaux Apache en direct et repère les injections SQL, les scanners et les essais de mots de passe. L'adresse est bannie dans le pare-feu Windows, pour un jour ou pour de bon.</p>
+    </div>
+    <img src="{{up}}img/fr/security.webp" width="1600" height="1000" loading="lazy" alt="Page Sécurité : adresses bloquées, attaquants et détections en direct">
+  </div>
+  <div class="show">
+    <div>
+      <h3>Qu'est-ce que j'ai laissé ouvert ?</h3>
+      <p>L'audit donne une note et une solution concrète pour chaque faiblesse : un fichier <code>.env</code> exposé, un phpMyAdmin ouvert, MySQL sans mot de passe.</p>
+    </div>
+    <img src="{{up}}img/fr/audit.webp" width="1600" height="1000" loading="lazy" alt="Audit de sécurité : une note et la liste des points vérifiés avec leur solution">
+  </div>
+  <div class="show">
+    <div>
+      <h3>Mes sites répondent-ils encore ?</h3>
+      <p>Tes sites viennent de la configuration Apache. Vigie vérifie qu'ils répondent, en combien de temps, où pointe leur DNS et quand expire le certificat HTTPS.</p>
+    </div>
+    <img src="{{up}}img/fr/sites.webp" width="1600" height="1000" loading="lazy" alt="Page Sites web : état, temps de réponse et certificat de chaque site">
+  </div>
+
+  <dl class="rest">
+    <div><dt>Mode attaque</dt><dd>Un clic coupe tes sites d'Internet. Ton réseau local continue de fonctionner.</dd></div>
+    <div><dt>Services</dt><dd>Démarre, arrête et redémarre Apache, MySQL et les services Windows, avec relance automatique après un plantage.</dd></div>
+    <div><dt>Fichiers</dt><dd>Modifie et envoie des fichiers depuis ton PC. Ce que tu supprimes reste 30 jours dans la corbeille.</dd></div>
+    <div><dt>Sauvegardes</dt><dd>Une archive par jour de tes sites, de la configuration et des bases MySQL.</dd></div>
+    <div><dt>Réseau local</dt><dd>Appareils connectés, alerte quand un nouveau arrive, ping et réveil à distance.</dd></div>
+    <div><dt>Alertes</dt><dd>Notifications Windows, et Discord si tu ajoutes un webhook.</dd></div>
+  </dl>
+</section>
+
+<section id="video">
+  <h2>La visite guidée</h2>
+  <p>Trois minutes, toutes les pages du menu. La vidéo est en anglais.</p>
+  <div class="video"><a id="play" href="https://www.youtube.com/watch?v={{video}}" data-video="{{video}}" aria-label="Lire la visite guidée de Vigie"><img src="{{up}}img/video.jpg" width="1280" height="720" loading="lazy" alt=""></a></div>
+  <p class="small">La vidéo est chargée depuis YouTube quand tu cliques.</p>
+</section>
+
+<section id="install" class="install">
+  <div>
+    <h2>L'installer en quatre étapes</h2>
+    <ol class="steps">
+      <li>Télécharge <code>Vigie.exe</code> et <code>VigieServeur.exe</code> depuis la <a href="{{release}}">page de la version française</a>.</li>
+      <li>Copie <code>VigieServeur.exe</code> sur le serveur, lance-le et accepte la demande d'administrateur. Note l'empreinte affichée à la fin.</li>
+      <li>Ouvre <code>Vigie.exe</code> sur ton PC et entre l'adresse du serveur.</li>
+      <li>Vérifie que l'empreinte est la même, puis connecte-toi avec le compte Windows du serveur.</li>
+    </ol>
+  </div>
+  <div class="facts">
+    <h3>Bon à savoir avant</h3>
+    <ul>
+      <li>Windows 10, 11 ou Windows Server. XAMPP est nécessaire pour les pages trafic, sites et bases de données.</li>
+      <li>Les fichiers ne sont pas signés, donc Windows affiche un avertissement. Compare le SHA-256 avec celui de la page de téléchargement.</li>
+      <li>L'interface et les outils sont open source. Le code C# de l'agent et de la fenêtre n'est pas publié : ils sont fournis compilés.</li>
+      <li>N'ouvre jamais le port <code>9443</code> sur ta box. Pour accéder à Vigie de l'extérieur, utilise un VPN.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <div class="faq">
+    <details><summary>Est-ce que mes données partent quelque part ?</summary><p>Aucune statistique envoyée, aucun compte. L'agent demande ton adresse publique à api.ipify.org pour vérifier tes DNS, ce que tu peux désactiver, et envoie les alertes sur Discord seulement si tu ajoutes un webhook.</p></details>
+    <details><summary>Est-ce que ça marche sans XAMPP, ou avec Nginx ou IIS ?</summary><p>Le système, les processus, les services, le réseau, les fichiers et la protection du Bureau à distance marchent sans XAMPP. Le trafic, la détection des sites et les bases de données sont prévus pour Apache et MySQL ou MariaDB de XAMPP.</p></details>
+    <details><summary>Est-ce que je peux me bannir par erreur ?</summary><p>Les adresses locales, le serveur, ta box et ta propre adresse publique ne sont jamais bannies automatiquement. Tu peux en ajouter d'autres à la liste blanche.</p></details>
+    <details><summary>Est-ce que je peux modifier l'interface ?</summary><p>Oui. C'est du HTML, du CSS et du JavaScript simples, et <a href="{{readme}}#compiler-toi-même-en-français-ou-en-anglais">un script met ta version dans l'application</a>.</p></details>
+  </div>
+</section>
+
+<section id="guides">
+  <h2>Guides</h2>
+  <p>Avec des commandes utilisables dès maintenant, avec ou sans Vigie.</p>
+  <div class="guides">
+    <a href="{{home}}guides/bloquer-attaques-apache-windows/"><h3>Bloquer les attaques sur Apache sous Windows</h3><p>Trouver les attaquants dans les journaux, les bannir dans le pare-feu Windows, et quoi utiliser à la place de Fail2ban.</p></a>
+    <a href="{{home}}guides/securiser-xampp/"><h3>Sécuriser XAMPP avant de l'ouvrir à Internet</h3><p>Les réglages d'origine à changer dans MySQL, phpMyAdmin, Apache et le pare-feu.</p></a>
+  </div>
+</section>

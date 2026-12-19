@@ -21,3 +21,6 @@ __pycache__/
 .env
 Thumbs.db
 desktop.ini
+
+# Website build (tools/site/build.js)
+_site/

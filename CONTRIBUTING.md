@@ -29,6 +29,17 @@ node tools/preview/screenshots.js --check --fr
 
 Run it without `--check` to refresh the screenshots in `assets/` and `assets/fr/`.
 
+## Work on the website
+
+The [website](https://xjghnxhlh.github.io/Vigie/) is in `site/`. It is published when a change reaches `main`, with the
+interface of this repository as the online demo. The demo data is in `tools/preview/data.js`.
+
+```powershell
+node tools/site/build.js --serve
+```
+
+Open `http://127.0.0.1:9602/Vigie/`. Every page exists in English and in French (`site/pages/fr/`).
+
 ## Try your changes in the real application
 
 You need the .NET 10 SDK and Python 3. Put `VigieServeur.exe` and `Vigie.exe` from the

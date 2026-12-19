@@ -1,0 +1,35 @@
+name: Bug report / Signaler un bug
+description: Something does not work. English or French, both are fine.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove names, public addresses, passwords and tokens from your text, logs and screenshots.
+        Retire les noms, adresses publiques, mots de passe et jetons du texte, des journaux et des captures.
+        For a vulnerability, use [private reporting](https://github.com/xjghnxhlh/Vigie/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens? / Que se passe-t-il ?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Version
+      options: ['1.2.0 (EN)', '1.2.0-fr (FR)', Online demo, Built from this repository, Other]
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows on the server / Windows du serveur
+      placeholder: Windows 11 24H2, XAMPP 8.2.12
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Journal
+      description: "The last lines of C:\\ProgramData\\Vigie\\vigie.log on the server."
+      render: text

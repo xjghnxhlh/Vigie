@@ -15,7 +15,7 @@ Surveillance en direct, blocage des attaques et administration pour Windows + XA
 ![Plateforme](https://img.shields.io/badge/plateforme-Windows%2010%20%7C%2011%20%7C%20Server-0067c0)
 [![Licence](https://img.shields.io/badge/licence-MIT-informational)](LICENSE)
 
-[**Télécharger en français**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [Voir la vidéo](https://www.youtube.com/watch?v=WUv8QILIIJY) · [Essayer la démo](#essayer-en-10-secondes) · [Comment ça marche](#comment-ça-marche) · [Compiler](#compiler-toi-même-en-français-ou-en-anglais) · [FAQ](#faq)
+[**Télécharger en français**](https://github.com/xjghnxhlh/Vigie/releases/tag/v1.2.0-fr) · [Voir la vidéo](https://www.youtube.com/watch?v=WUv8QILIIJY) · [**Essayer en ligne**](https://xjghnxhlh.github.io/Vigie/fr/demo/) · [Comment ça marche](#comment-ça-marche) · [Compiler](#compiler-toi-même-en-français-ou-en-anglais) · [FAQ](#faq)
 
 <img src="assets/fr/overview-dark.png" width="900" alt="Vue d'ensemble de Vigie : processeur, mémoire, réseau, requêtes web, attaques et points à traiter">
 
@@ -86,9 +86,11 @@ la plupart se règlent en un clic. Pas de cloud, pas de compte à créer, pas de
 
 <sub>Captures de la démo intégrée : tous les noms et toutes les adresses sont fictifs.</sub>
 
-## Essayer en 10 secondes
+## Essayer tout de suite
 
-Toute l'interface fonctionne avec des données simulées. Il te faut seulement [Node.js](https://nodejs.org/) :
+**[Ouvrir la démo en ligne](https://xjghnxhlh.github.io/Vigie/fr/demo/)** : toute l'interface dans ton navigateur, avec des données fictives. Rien à installer.
+
+Pour la lancer sur ton PC, il te faut seulement [Node.js](https://nodejs.org/) :
 
 ```powershell
 git clone https://github.com/xjghnxhlh/Vigie.git
@@ -294,6 +296,11 @@ d'autres dans la liste blanche des Réglages.
 Sur le serveur, dans `C:\ProgramData\Vigie\vigie.log` et `C:\VigieSauvegardes`. Le dossier des sauvegardes se change dans
 Vigie. Si tu as d'abord installé la version anglaise, il s'appelle `C:\VigieBackups`.
 </details>
+
+## Guides
+
+- [Bloquer les attaques sur Apache sous Windows](https://xjghnxhlh.github.io/Vigie/fr/guides/bloquer-attaques-apache-windows/)
+- [Sécuriser XAMPP avant de l'ouvrir à Internet](https://xjghnxhlh.github.io/Vigie/fr/guides/securiser-xampp/)
 
 ## Contribuer
 
