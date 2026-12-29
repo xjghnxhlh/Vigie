@@ -1,891 +1,251 @@
 'use strict';
 
-const SITE_STATE = { online: 'good', maintenance: 'warn', protected: 'info', error: 'crit', offline: 'crit' };
-const AUDIT_LEVEL = { critical: 'crit', warning: 'warn', info: 'info', ok: 'good' };
-const ALERT_LEVEL = { critical: ['crit', 'critical'], warning: ['warn', 'warning'], info: ['info', 'info'] };
-
-const throttle = (fn, ms) => {
-  let waiting = false;
-  return () => {
-    if (waiting) return;
-    waiting = true;
-    setTimeout(() => { waiting = false; fn(); }, ms);
-  };
-};
-
-async function banDialog(ip = '') {
-  const r = await ask('Ban an address', [
-    { name: 'ip', label: 'IP address', value: ip },
-    { name: 'hours', label: 'Duration', value: '24', options: [['1', '1 hour'], ['24', '24 hours'], ['168', '7 days'], ['720', '30 days'], ['', 'Permanent']] },
-    { name: 'reason', label: 'Reason', value: 'Manual ban' }
-  ], 'Ban');
-  if (r) await act('/api/bans', { ip: r.ip.trim(), hours: r.hours ? Number(r.hours) : null, reason: r.reason });
+/* ---------- Sauvegardes ---------- */
+async function restoreBackup(f) {
+  const out = h('div', { class: 'stack' }, h('p', { class: 'muted' }, T('Lecture de la sauvegarde…', 'Reading the backup…'))), picked = { folders: new Set(), databases: new Set() };
+  const pass = h('input', { type: 'password', autocomplete: 'current-password' });
+  api('/api/backups/contents?name=' + encodeURIComponent(f.name)).then(c => {
+    const group = (title, rows) => rows.length > 0 && [h('h3', {}, title), h('div', { class: 'lines' }, rows)];
+    const row = (set, id, name, note, size) => { const k = check(false, name, note); k.box.onchange = () => k.box.checked ? set.add(id) : set.delete(id); return h('div', { class: 'line' }, h('div', { class: 'grow' }, k.el), size && h('span', { class: 'muted' }, size)); };
+    fill(out, h('p', {}, T('Choisis ce qui doit revenir. L’état actuel est gardé : les dossiers vont à la corbeille, les bases sont copiées avant.', 'Choose what should come back. The current state is kept: folders go to the trash, databases are copied first.')),
+      group(T('Dossiers', 'Folders'), c.folders.map(x => row(picked.folders, x.id, x.name, x.exists ? T('remplace celui en place', 'replaces the current one') : T('n’existe plus sur le serveur', 'no longer on the server'), bytes(x.size)))),
+      group(T('Bases de données', 'Databases'), c.databases.map(d => row(picked.databases, d, d))), !c.folders.length && !c.databases.length && empty(T('Cette sauvegarde est vide.', 'This backup is empty.')), field(T('Mot de passe', 'Password'), pass));
+  }).catch(e => fill(out, empty(e.message)));
+  await dialog(T(`Remettre depuis le ${dateTime(f.created)}`, `Bring back from ${dateTime(f.created)}`), out, [CANCEL, {
+    label: T('Remettre en place', 'Bring back'), class: 'primary', main: true, value: async () => {
+      if (!picked.folders.size && !picked.databases.size) return void toast(T('Coche au moins un dossier ou une base.', 'Tick at least one folder or database.'), 'warn');
+      return await act('/api/backups/restore', { name: f.name, folders: [...picked.folders], databases: [...picked.databases], password: pass.value }) ? true : undefined;
+    }
+  }], true);
 }
-const banButton = ip => button('Ban', () => banDialog(ip), 'small danger');
-
-async function toggleLockdown(active) {
-  if (!active && !await confirmBox('Turn on lockdown mode?',
-    'Your sites will only answer the local network: every visitor coming from the Internet will be cut off until you turn it back off.', 'Turn on')) return;
-  await act('/api/lockdown', { on: !active });
-}
-
-const componentAction = async (c, action, btn) => {
-  if (action === 'stop' && !await confirmBox(`Stop ${c.name}?`, 'Sites that depend on it will stop working.', 'Stop')) return;
-  await act(`/api/xampp/${c.id}/${action}`, { force: false }, btn);
-};
-
-function componentRow(c, extra) {
-  return h('div', { class: 'row comp' },
-    h('div', { class: 'grow' }, badge(c.running ? 'good' : 'crit', c.name),
-      h('div', { class: 'muted' }, c.running ? `running (${c.mode}) · ${bytes(c.memory)}${c.started ? ' · up for ' + duration((Date.now() - c.started) / 1000) : ''}` : 'stopped')),
-    !c.running && button('Start', b => componentAction(c, 'start', b), 'small primary'),
-    c.running && button('Restart', b => componentAction(c, 'restart', b), 'small'),
-    c.running && button('Stop', b => componentAction(c, 'stop', b), 'small danger'),
-    extra);
-}
-
-const alertRows = list => table([
-  { label: 'When', class: 'nowrap', render: a => dateTime(a.time) },
-  { label: 'Level', render: a => badge(...ALERT_LEVEL[a.severity]) },
-  { label: 'Alert', render: a => [h('div', {}, a.title), h('div', { class: 'muted' }, a.message)] }
-], list, { empty: 'No alerts. All quiet.' });
-
-/* ---------- Status banner ---------- */
-const hostOf = url => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-function renderHero(el, o) {
-  const problems = [];
-  for (const c of o.components) if (c.installed !== false && !c.running) problems.push(['crit', `${c.name} is stopped`, '#xampp']);
-  for (const x of o.sites) {
-    if (x.state === 'error' || x.state === 'offline') problems.push(['crit', `${hostOf(x.url)} is not responding`, '#sites']);
-    else if (x.certDays != null && x.certDays < 0) problems.push(['crit', `Certificate expired: ${hostOf(x.url)}`, '#sites']);
-    else if (x.certDays != null && x.certDays < 14) problems.push(['warn', `Certificate for ${hostOf(x.url)}: ${x.certDays} d`, '#sites']);
-  }
-  for (const d of o.disks) {
-    const used = Math.round(100 * (d.total - d.free) / d.total), name = d.name.replace(/\\$/, '');
-    if (used >= 95) problems.push(['crit', `Disk ${name} is full (${used}%)`, '#files']);
-    else if (used >= 85) problems.push(['warn', `Disk ${name} is filling up (${used}%)`, '#files']);
-  }
-  if (o.lockdown) problems.push(['warn', 'Lockdown mode active: sites are cut off from the Internet', '#security']);
-  if (o.sample.cpu >= 90) problems.push(['warn', `CPU at ${Math.round(o.sample.cpu)}%`, '#processes']);
-  if (o.sample.ram >= 90) problems.push(['warn', `Memory at ${Math.round(o.sample.ram)}%`, '#processes']);
-
-  const level = problems.some(p => p[0] === 'crit') ? 'crit' : problems.length ? 'warn' : 'good';
-  const up = o.sites.filter(x => x.state === 'online' || x.state === 'protected').length;
-  const running = o.components.filter(c => c.running).length;
-  const title = level === 'good' ? 'All quiet'
-    : level === 'crit' ? plural(problems.length, 'issue to fix', 'issues to fix') : plural(problems.length, 'point to watch', 'points to watch');
-  const items = level === 'good'
-    ? [`${running}/${o.components.length} services running`, `${up}/${o.sites.length} sites online`, plural(o.attacks, 'attack', 'attacks') + ' in 24h',
-      plural(o.bans, 'banned address', 'banned addresses'), `up for ${duration(o.uptime)}`].map(t => h('span', {}, t))
-    : [...problems.slice(0, 5).map(([, text, href]) => h('a', { href, title: 'Open the related page' }, text)),
-      problems.length > 5 && h('span', {}, `+ ${problems.length - 5} more`)];
-  el.dataset.level = level;
-  fill(el, h('span', { class: 'seal' }, icon(level === 'good' ? 'okc' : 'alert')), h('h2', {}, title), h('div', { class: 'items' }, items));
-}
-
-/* ---------- Overview ---------- */
-Pages.overview = {
-  title: 'Overview', group: 'Monitoring', icon: 'home',
-  async mount(root) {
-    const tiles = {
-      cpu: tile('CPU'), ram: tile('Memory'), net: tile('Network'), rps: tile('Web requests'),
-      attacks: tile('Attacks (24h)'), bans: tile('Banned addresses')
-    };
-    let range = '10m', samples = [], overview = null;
-    const load = lineChart({ series: [{ name: 'CPU', color: 'var(--s1)', get: d => d.cpu }, { name: 'Memory', color: 'var(--s2)', get: d => d.ram }], max: 100, format: v => `${Math.round(v)}%` });
-    const net = lineChart({ series: [{ name: 'Received', color: 'var(--s1)', get: d => d.in }, { name: 'Sent', color: 'var(--s2)', get: d => d.out }], byteScale: true, format: rate });
-    const rps = lineChart({ series: [{ name: 'Requests per second', color: 'var(--s1)', get: d => d.rps }], format: v => v.toLocaleString('en-US', { maximumFractionDigits: v >= 10 ? 0 : 2 }), height: 130 });
-    const charts = [load, net, rps];
-    const draw = () => {
-      charts.forEach(c => c.set(samples));
-      const recent = samples.slice(-60);
-      tiles.cpu.trend(recent.map(d => d.cpu));
-      tiles.ram.trend(recent.map(d => d.ram));
-      tiles.net.trend(recent.map(d => d.in + d.out));
-      tiles.rps.trend(recent.map(d => d.rps));
-    };
-    const loadHistory = async () => { samples = await api('/api/history?range=' + range); draw(); };
-    const rangeSelect = h('select', { 'aria-label': 'Time range', onchange: e => { range = e.target.value; loadHistory(); } },
-      h('option', { value: '10m' }, 'Last 10 minutes (live)'), h('option', { value: '1h' }, 'Last hour'), h('option', { value: '24h' }, 'Last 24 hours'));
-    const tableButton = button('View as table', () => dialog('Measurements',
-      table([
-        { label: 'Time', render: d => clock(d.t) }, { label: 'CPU', num: true, render: d => d.cpu + '%' },
-        { label: 'RAM', num: true, render: d => d.ram + '%' }, { label: 'Received', num: true, render: d => rate(d.in) },
-        { label: 'Sent', num: true, render: d => rate(d.out) }, { label: 'Req/s', num: true, render: d => d.rps }
-      ], samples.slice(-200).reverse()), [{ label: 'Close', main: true }], true), 'small');
-    const components = h('div', { class: 'stack' }), sites = h('div'), disks = h('div', { class: 'stack' }), alerts = h('div');
-    const lockButton = button('Lockdown mode', () => toggleLockdown(overview?.lockdown));
-    const hero = h('section', { class: 'hero', 'data-level': 'good' });
-
-    root.append(
-      hero,
-      h('div', { class: 'tiles' }, Object.values(tiles).map(t => t.el)),
-      h('div', { class: 'toolbar' },
-        button('Restart Apache', b => act('/api/xampp/apache/restart', { force: false }, b)),
-        button('Restart MySQL', async b => { if (await confirmBox('Restart MySQL?', 'Sites will lose their database for a few seconds.', 'Restart')) act('/api/xampp/mysql/restart', { force: false }, b); }),
-        button('Back up now', b => act('/api/backups/run', {}, b)),
-        lockButton, h('span', { class: 'spacer' }), rangeSelect, tableButton),
-      h('div', { class: 'grid' }, card('CPU and memory', load.el), card('Network traffic', net.el)),
-      card('Web activity', rps.el),
-      h('div', { class: 'grid' }, card('XAMPP services', components), card('Sites', sites), card('Disks', disks)),
-      card('Latest alerts', alerts));
-
-    async function update() {
-      const o = overview = await api('/api/overview');
-      renderHero(hero, o);
-      tiles.attacks.set(String(o.attacks), `${o.loginFailures} Windows login failure(s)`);
-      tiles.bans.set(String(o.bans), o.lockdown ? 'lockdown mode active' : 'in the firewall');
-      lockButton.textContent = o.lockdown ? 'Turn off lockdown mode' : 'Lockdown mode';
-      lockButton.className = 'btn ' + (o.lockdown ? 'on' : '');
-      live(o.sample);
-      tiles.ram.set(`${Math.round(o.sample.ram)}%`, `${bytes(o.totalMemory - o.freeMemory)} of ${bytes(o.totalMemory)}`, o.sample.ram);
-      tiles.net.set(rate(o.sample.in + o.sample.out), `${o.established} established connections`);
-      fill(components, o.components.length ? o.components.map(c => componentRow(c)) : h('div', { class: 'empty' }, 'XAMPP not detected.'));
-      fill(sites, table([
-        { label: 'Site', class: 'break', render: s => hostOf(s.url) },
-        { label: 'State', render: s => badge(SITE_STATE[s.state] || 'info', s.state) },
-        { label: 'Certificate', class: 'nowrap', render: s => s.certDays == null ? '—' : s.certDays < 0 ? badge('crit', 'expired') : badge(s.certDays < 14 ? 'warn' : 'good', s.certDays + ' d') }
-      ], o.sites, { empty: 'No site detected.' }));
-      fill(disks, o.disks.map(d => {
-        const used = 100 * (d.total - d.free) / d.total, shown = Math.round(used), bar = h('i');
-        bar.style.width = Math.min(100, used) + '%';
-        return h('div', { class: 'disk ' + (shown >= 95 ? 'crit' : shown >= 85 ? 'warn' : '') },
-          h('div', { class: 'row' }, h('b', { class: 'grow' }, d.name.replace(/\\$/, '')), h('span', { class: 'muted' }, `${bytes(d.free)} free of ${bytes(d.total)}`), h('b', {}, `${Math.round(used)}%`)),
-          h('div', { class: 'meter' }, bar));
-      }), h('div', { class: 'muted' }, `Up for ${duration(o.uptime)} · ${o.processCount} processes · ${o.cores} cores`));
-      fill(alerts, alertRows(o.alerts));
-      if (range !== '10m') await loadHistory();
-    }
-    function live(t) {
-      tiles.cpu.set(`${Math.round(t.cpu)}%`, '', t.cpu);
-      tiles.ram.set(`${Math.round(t.ram)}%`, overview ? `${bytes(overview.totalMemory * t.ram / 100)} of ${bytes(overview.totalMemory)}` : '', t.ram);
-      tiles.net.set(rate(t.in + t.out), overview ? `${overview.established} established connections` : '');
-      tiles.rps.set(t.rps.toLocaleString('en-US') + ' /s', 'average over 10 seconds');
-    }
-    await loadHistory();
-    return {
-      update, every: 6000,
-      on: {
-        tick(t) { live(t); if (range === '10m') { samples.push(t); if (samples.length > 600) samples.shift(); draw(); } },
-        alert: throttle(refresh, 1500)
-      }
-    };
-  }
-};
-
-/* ---------- Web traffic ---------- */
-Pages.traffic = {
-  title: 'Web traffic', group: 'Monitoring', icon: 'traffic',
-  async mount(root) {
-    let minutes = 60, filter = '', paused = false, rows = [];
-    const tiles = { total: tile('Requests'), visitors: tile('Visitors (IP)'), data: tile('Data sent'), e4: tile('Client errors (4xx)'), e5: tile('Server errors (5xx)') };
-    const timeline = stackedChart({
-      series: [
-        { name: 'Success (2xx)', color: 'var(--s1)', get: d => d.ok }, { name: 'Redirects (3xx)', color: 'var(--c3)', get: d => d.redirect },
-        { name: 'Client errors (4xx)', color: 'var(--c4)', get: d => d.clientError }, { name: 'Server errors (5xx)', color: 'var(--crit)', get: d => d.serverError }
-      ]
-    });
-    const ips = h('div'), paths = h('div'), agents = h('div'), errors = h('div'), live = h('div');
-    const logTable = () => fill(live, table([
-      { label: 'Time', class: 'nowrap', render: e => clock(e.time) },
-      { label: 'Address', class: 'mono nowrap', render: e => e.ip },
-      { label: 'Code', render: e => badge(e.status >= 500 ? 'crit' : e.status >= 400 ? 'warn' : 'good', e.status) },
-      { label: 'Request', class: 'mono break', render: e => [`${e.method} ${e.path}`, e.threat && h('div', {}, badge('crit', e.threat))] },
-      { label: 'Size', num: true, render: e => bytes(e.bytes) },
-      { label: 'Browser', class: 'muted break', render: e => e.agent.slice(0, 90) },
-      { label: '', class: 'actions', render: e => banButton(e.ip) }
-    ], rows.slice(0, 150), { empty: 'Waiting for visits…', rowClass: e => e.threat ? 'threat' : '' }));
-    const reload = async () => { rows = await api(`/api/web/access?count=150&filter=${encodeURIComponent(filter)}`); logTable(); };
-    const search = h('input', { placeholder: 'Filter: IP, page, code, browser…', class: 'grow', oninput: throttle(() => { filter = search.value; reload(); }, 300) });
-    const pause = button('Pause', () => { paused = !paused; pause.textContent = paused ? 'Resume' : 'Pause'; if (!paused) reload(); }, 'small');
-    const period = h('select', { 'aria-label': 'Time range', onchange: e => { minutes = Number(e.target.value); update(); } },
-      [[15, '15 minutes'], [60, '1 hour'], [360, '6 hours'], [1440, '24 hours']].map(([v, l]) => h('option', { value: v, selected: v === 60 }, l)));
-
-    root.append(h('div', { class: 'row' }, period),
-      h('div', { class: 'tiles' }, Object.values(tiles).map(t => t.el)),
-      card('Requests over time', timeline.el),
-      h('div', { class: 'grid' }, card('Most active addresses', ips), card('Most requested pages', paths), card('Browsers and bots', agents)),
-      card('Live visits', h('div', { class: 'stack' }, h('div', { class: 'row' }, search, pause), live)),
-      card('Apache / PHP error log', errors));
-
-    async function update() {
-      const stats = await api('/api/web/stats?minutes=' + minutes);
-      tiles.total.set(String(stats.total));
-      tiles.visitors.set(String(stats.visitors));
-      tiles.data.set(bytes(stats.bytes));
-      tiles.e4.set(String(stats.clientError));
-      tiles.e5.set(String(stats.serverError));
-      timeline.set(stats.timeline);
-      const ranked = (label, list, extra) => table([
-        { label, class: extra ? 'mono nowrap' : 'break', render: r => r.key || '—' },
-        { label: 'Requests', num: true, render: r => r.count },
-        { label: 'Errors', num: true, render: r => r.errors },
-        ...(extra ? [{ label: '', class: 'actions', render: r => banButton(r.key) }] : [])
-      ], list);
-      fill(ips, ranked('Address', stats.ips, true));
-      fill(paths, ranked('Page', stats.paths));
-      fill(agents, ranked('Browser', stats.agents));
-      const log = await api('/api/web/errors');
-      fill(errors, log.lines.length ? h('pre', {}, log.lines.slice(0, 120).map(l => `${dateTime(l.time)}  [${l.level}]  ${l.message}`).join('\n'))
-        : h('div', { class: 'empty' }, log.files.length ? 'No recent errors.' : 'No Apache log found (check the XAMPP folder in Settings).'));
-    }
-    await reload();
-    const redraw = throttle(logTable, 800);
-    return {
-      update, every: 5000,
-      on: {
-        access(e) {
-          if (paused) return;
-          const q = filter.toLowerCase();
-          if (q && !`${e.ip} ${e.path} ${e.agent} ${e.status} ${e.threat || ''}`.toLowerCase().includes(q)) return;
-          rows.unshift(e);
-          if (rows.length > 150) rows.pop();
-          redraw();
-        }
-      }
-    };
-  }
-};
-
-/* ---------- Connections ---------- */
-Pages.connections = {
-  title: 'Network connections', group: 'Monitoring', icon: 'plug',
-  async mount(root) {
-    let filter = '', mode = 'ESTABLISHED', list = [];
-    const top = h('div'), all = h('div'), nics = h('div');
-    const search = h('input', { placeholder: 'Filter: address, port, program…', class: 'grow', oninput: () => { filter = search.value.toLowerCase(); draw(); } });
-    const select = h('select', { 'aria-label': 'State', onchange: e => { mode = e.target.value; draw(); } },
-      h('option', { value: 'ESTABLISHED' }, 'Established'), h('option', { value: 'LISTENING' }, 'Listening ports'), h('option', { value: '' }, 'All'));
-    function draw() {
-      const rows = list.filter(c => (!mode || c.state === mode) && (!filter || `${c.remote} ${c.localPort} ${c.remotePort} ${c.process} ${c.local}`.toLowerCase().includes(filter)))
-        .sort((a, b) => a.localPort - b.localPort);
-      fill(all, table([
-        { label: 'Protocol', render: c => c.proto },
-        { label: 'Local', class: 'mono', render: c => `${c.local}:${c.localPort}` },
-        { label: 'Remote', class: 'mono', render: c => c.remotePort ? `${c.remote}:${c.remotePort}` : '—' },
-        { label: 'State', render: c => c.state },
-        { label: 'Program', render: c => `${c.process} (${c.pid})` }
-      ], rows.slice(0, 400)));
-      const groups = {};
-      for (const c of list) if (c.state === 'ESTABLISHED' && !['127.0.0.1', '::1'].includes(c.remote)) {
-        const g = groups[c.remote] ??= { ip: c.remote, count: 0, ports: new Set(), programs: new Set() };
-        g.count++; g.ports.add(c.localPort); g.programs.add(c.process);
-      }
-      fill(top, table([
-        { label: 'Remote address', class: 'mono', render: g => g.ip },
-        { label: 'Connections', num: true, render: g => g.count },
-        { label: 'Programs', render: g => [...g.programs].join(', ') },
-        { label: 'Local ports', class: 'muted', render: g => [...g.ports].slice(0, 6).join(', ') },
-        { label: '', class: 'actions', render: g => banButton(g.ip) }
-      ], Object.values(groups).sort((a, b) => b.count - a.count).slice(0, 30), { empty: 'No remote connections.' }));
-    }
-    root.append(card('Who is connected to the server', top), card('All connections', h('div', { class: 'stack' }, h('div', { class: 'row' }, search, select), all)), card('Network adapters', nics));
-    return {
-      every: 4000,
-      async update() {
-        list = await api('/api/connections');
-        const o = await api('/api/overview');
-        fill(nics, table([
-          { label: 'Adapter', render: n => n.name }, { label: 'Address', class: 'mono', render: n => n.address },
-          { label: 'Link speed', num: true, render: n => n.speed > 0 ? `${Math.round(n.speed / 1e6)} Mbit/s` : '—' },
-          { label: 'Received', num: true, render: n => `${rate(n.rateIn)} (${bytes(n.totalIn)})` },
-          { label: 'Sent', num: true, render: n => `${rate(n.rateOut)} (${bytes(n.totalOut)})` }
-        ], o.interfaces));
-        draw();
-      }
-    };
-  }
-};
-
-/* ---------- Processes ---------- */
-Pages.processes = {
-  title: 'Processes', group: 'Monitoring', icon: 'cpu',
-  async mount(root) {
-    let list = [], filter = '', sort = 'cpu';
-    const out = h('div');
-    const search = h('input', { placeholder: 'Search for a program…', class: 'grow', oninput: () => { filter = search.value.toLowerCase(); draw(); } });
-    const by = key => () => { sort = key; draw(); };
-    function draw() {
-      const rows = list.filter(p => !filter || `${p.name} ${p.path} ${p.pid}`.toLowerCase().includes(filter))
-        .sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : b[sort] - a[sort] || b.memory - a.memory);
-      fill(out, table([
-        { label: 'Program', sort: by('name'), render: p => [p.name, h('div', { class: 'muted break mono' }, p.path)] },
-        { label: 'PID', num: true, render: p => p.pid },
-        { label: 'CPU ▾', num: true, sort: by('cpu'), render: p => p.cpu.toFixed(1) + '%' },
-        { label: 'Memory ▾', num: true, sort: by('memory'), render: p => bytes(p.memory) },
-        { label: 'Threads', num: true, render: p => p.threads },
-        {
-          label: '', class: 'actions', render: p => p.protected ? h('span', { class: 'muted' }, 'protected') : button('Stop', async b => {
-            if (await confirmBox(`Stop ${p.name}?`, `Process ${p.pid} and its children will be closed immediately. Unsaved data will be lost.`, 'Stop'))
-              act('/api/processes/kill', { pid: p.pid, name: p.name }, b);
-          }, 'small danger')
-        }
-      ], rows));
-    }
-    root.append(card('', h('div', { class: 'stack' }, h('div', { class: 'row' }, search), out)));
-    return { every: 3000, async update() { list = await api('/api/processes'); if (!out.matches(':hover')) draw(); } };
-  }
-};
-
-/* ---------- Security ---------- */
-Pages.security = {
-  title: 'Security & attacks', group: 'Protection', icon: 'shield',
-  async mount(root) {
-    const tiles = { attacks: tile('Threats detected'), bans: tile('Banned addresses'), logins: tile('Windows login failures'), auto: tile('Automatic banning') };
-    const attackers = h('div'), events = h('div'), bans = h('div'), logins = h('div'), note = h('p', { class: 'muted' });
-    let lockdown = false;
-    const lock = button('Lockdown mode', () => toggleLockdown(lockdown));
-    root.append(
-      h('div', { class: 'tiles' }, Object.values(tiles).map(t => t.el)),
-      h('div', { class: 'row' }, button('Ban an address…', () => banDialog(), 'primary'), lock,
-        h('span', { class: 'muted' }, 'Lockdown mode cuts sites off from the Internet (the local network is still served).')),
-      card('Addresses blocked by the firewall', bans),
-      card('Attackers spotted', attackers),
-      card('Live detections', events),
-      card('Windows and Remote Desktop logins', h('div', { class: 'stack' }, note, logins)));
-
-    async function update() {
-      const d = await api('/api/security');
-      lockdown = d.lockdown;
-      lock.textContent = lockdown ? 'Turn off lockdown mode' : 'Turn on lockdown mode';
-      lock.className = 'btn ' + (lockdown ? 'on' : 'danger');
-      tiles.attacks.set(String(d.events.length), 'latest detections');
-      tiles.bans.set(String(d.bans.length));
-      tiles.logins.set(String(d.logins.filter(x => !x.success).length), 'last 24 hours');
-      tiles.auto.set(d.autoBan ? 'On' : 'Off', d.rdpProtection ? 'Remote Desktop protected' : 'Remote Desktop not protected');
-      note.textContent = d.problem || `Your public IP: ${d.publicIp || 'unknown'}. Local network addresses are never banned automatically.`;
-      fill(bans, table([
-        { label: 'Address', class: 'mono', render: b => b.ip },
-        { label: 'Reason', class: 'break', render: b => [b.reason, b.error && h('div', {}, badge('crit', 'Firewall: ' + b.error))] },
-        { label: 'Source', render: b => b.source },
-        { label: 'Since', class: 'nowrap', render: b => dateTime(b.created) },
-        { label: 'Until', class: 'nowrap', render: b => b.expires ? dateTime(b.expires) : 'permanent' },
-        { label: '', class: 'actions', render: b => button('Unblock', x => act('/api/bans/remove', { ip: b.ip }, x), 'small') }
-      ], d.bans, { empty: 'No banned addresses.' }));
-      fill(attackers, table([
-        { label: 'Address', class: 'mono', render: a => a.ip },
-        { label: 'Score', num: true, render: a => a.score },
-        { label: 'Detections', num: true, render: a => a.hits },
-        { label: 'Techniques', render: a => a.rules.join(', ') },
-        { label: 'Last request', class: 'mono break', render: a => a.lastPath },
-        { label: 'Seen', class: 'nowrap', render: a => ago(a.last) },
-        { label: '', class: 'actions', render: a => a.banned ? badge('good', 'banned') : a.exempt ? badge('info', 'exempt') : banButton(a.ip) }
-      ], d.attackers, { empty: 'Nobody is attacking you right now.' }));
-      fill(events, table([
-        { label: 'When', class: 'nowrap', render: e => dateTime(e.time) },
-        { label: 'Address', class: 'mono', render: e => e.ip },
-        { label: 'Type', render: e => badge(e.score >= 100 ? 'crit' : 'warn', e.rule) },
-        { label: 'Request', class: 'mono break', render: e => e.detail },
-        { label: '', render: e => e.banned ? badge('good', 'banned') : '' }
-      ], d.events.slice(0, 100), { empty: 'No detections.' }));
-      fill(logins, table([
-        { label: 'When', class: 'nowrap', render: e => dateTime(e.time) },
-        { label: 'Result', render: e => badge(e.success ? 'good' : 'crit', e.success ? 'logged in (RDP)' : 'denied') },
-        { label: 'Account', render: e => e.user },
-        { label: 'Address', class: 'mono', render: e => e.ip },
-        { label: 'Machine', render: e => e.machine },
-        { label: '', class: 'actions', render: e => !e.success && banButton(e.ip) }
-      ], d.logins, { empty: 'No logins recorded.' }));
-    }
-    const later = throttle(update, 2000);
-    return { update, every: 8000, on: { threat: later, security: later, bans: later } };
-  }
-};
-
-/* ---------- Audit ---------- */
-function scoreRing(score, level) {
-  const gauge = ring(112, 10);
-  const wrap = h('div', { class: 'score-wrap' }, gauge.el, h('div', { class: 'score' }, score));
-  wrap.style.setProperty('--ring', `var(--${level})`);
-  requestAnimationFrame(() => requestAnimationFrame(() => gauge.set(score)));
-  return wrap;
-}
-
-Pages.audit = {
-  title: 'Security audit', group: 'Protection', icon: 'check',
-  async mount(root) {
-    const out = h('div', { class: 'stack' });
-    const show = report => {
-      const color = report.score >= 85 ? 'good' : report.score >= 60 ? 'warn' : 'crit';
-      fill(out,
-        card('Security score', h('div', { class: 'row' }, scoreRing(report.score, color), h('div', { class: 'muted' }, '/ 100'),
-          badge(color, color === 'good' ? 'good' : color === 'warn' ? 'needs improvement' : 'fix urgently'), h('span', { class: 'muted' }, `Scanned on ${dateTime(report.time)}`))),
-        card('Checks performed', report.checks.map(c => h('div', { class: 'check-item' },
-          badge(AUDIT_LEVEL[c.level], c.level),
-          h('div', {}, h('div', {}, h('b', {}, c.title), h('span', { class: 'muted' }, ` · ${c.category}`)),
-            c.detail && h('div', { class: 'muted break' }, c.detail), c.fix && h('div', { class: 'fix' }, '→ ' + c.fix))))));
-    };
-    root.append(h('div', { class: 'row' }, button('Run the scan again', async b => {
-      b.disabled = true;
-      try { show(await api('/api/audit/run', {})); } catch (e) { toast(e.message, 'error-toast'); }
-      b.disabled = false;
-    }, 'primary')), out);
-    fill(out, h('div', { class: 'empty' }, 'Scanning…'));
-    show(await api('/api/audit'));
-  }
-};
-
-/* ---------- XAMPP ---------- */
-const CONFIG_FILES = [
-  ['apache', 'httpd.conf', 'Apache (httpd.conf)'], ['apache', 'extra\\httpd-vhosts.conf', 'Sites (vhosts)'], ['apache', 'extra\\httpd-ssl.conf', 'HTTPS (ssl)'],
-  ['apache', 'extra\\httpd-xampp.conf', 'XAMPP / phpMyAdmin'], ['php', 'php.ini', 'PHP (php.ini)'], ['mysqlbin', 'my.ini', 'MySQL (my.ini)']
-];
-
-async function editFile(root, path, onSaved) {
-  let content;
-  try { content = (await api(`/api/files/text?root=${root}&path=${encodeURIComponent(path)}`)).content; }
-  catch (e) { toast(e.message, 'error-toast'); return; }
-  const crlf = content.includes('\r\n');
-  const area = h('textarea', { class: 'editor', spellcheck: 'false', 'aria-label': path });
-  area.value = content;
-  await dialog(path, area, [
-    { label: 'Close', value: async () => area.value.replace(/\n/g, crlf ? '\r\n' : '\n') === content || await confirmBox('Discard changes?', 'The file will not be saved.', 'Discard') ? null : undefined },
-    {
-      label: 'Save', class: 'primary', value: async () => {
-        const text = crlf ? area.value.replace(/\n/g, '\r\n') : area.value;
-        const saved = await act('/api/files/text', { root, path, content: text });
-        if (!saved) return undefined;
-        onSaved?.();
-        return true;
-      }
-    }
-  ], true);
-}
-
-Pages.xampp = {
-  title: 'XAMPP', group: 'Administration', icon: 'server',
-  async mount(root) {
-    const list = h('div', { class: 'stack' }), info = h('p', { class: 'muted' }), test = h('div');
-    root.append(
-      card('Services', h('div', { class: 'stack' }, info, list)),
-      card('Configuration', h('div', { class: 'stack' },
-        h('p', { class: 'muted' }, 'Every change keeps a backup copy. An Apache configuration that gets rejected is rolled back automatically.'),
-        h('div', { class: 'row' }, CONFIG_FILES.map(([r, p, label]) => button(label, () => editFile(r, p)))),
-        h('div', { class: 'row' }, button('Test Apache configuration', async b => {
-          b.disabled = true;
-          try {
-            const r = await api('/api/xampp/configtest', {});
-            fill(test, badge(r.ok ? 'good' : 'crit', r.ok ? 'Configuration valid' : 'Configuration invalid'), h('pre', {}, r.message));
-          } catch (e) { toast(e.message, 'error-toast'); }
-          b.disabled = false;
-        }, 'primary')), test)));
-    return {
-      every: 4000,
-      async update() {
-        const d = await api('/api/xampp');
-        info.textContent = d.root ? `Folder: ${d.root} · web ports: ${d.ports.join(', ')}` : 'XAMPP not found: point to its folder in Settings.';
-        fill(list, d.components.filter(c => c.installed).map(c => h('div', { class: 'card' }, componentRow(c, [
-          (c.id === 'apache' || c.id === 'mysql') && h('label', { class: 'check' },
-            h('input', { type: 'checkbox', checked: c.watched, onchange: e => act('/api/xampp/watch', { id: c.id, on: e.target.checked }) }), 'Restart it if it crashes'),
-          (c.id === 'apache' || c.id === 'mysql') && !c.service && button('Start with Windows', async b => {
-            if (await confirmBox('Install as a service?', `${c.name} will be restarted and then started automatically every time the server boots.`, 'Install', false))
-              act(`/api/xampp/${c.id}/install-service`, { force: false }, b);
-          }, 'small')
-        ]))));
-      }
-    };
-  }
-};
-
-/* ---------- Windows services ---------- */
-Pages.services = {
-  title: 'Windows services', group: 'Administration', icon: 'layers',
-  async mount(root) {
-    let list = [], filter = '';
-    const out = h('div');
-    const search = h('input', { placeholder: 'Search for a service…', class: 'grow', oninput: () => { filter = search.value.toLowerCase(); draw(); } });
-    const run = (s, action, label) => button(label, async b => {
-      if (action !== 'start' && !await confirmBox(`${label} "${s.display}"?`, 'This service will be interrupted.', label)) return;
-      if (await act('/api/services', { name: s.name, action }, b)) load();
-    }, 'small' + (action === 'stop' ? ' danger' : ''));
-    function draw() {
-      fill(out, table([
-        { label: 'Service', render: s => [s.display, h('div', { class: 'muted mono' }, s.name)] },
-        { label: 'State', render: s => badge(s.status === 'running' ? 'good' : 'info', s.status) },
-        { label: 'Startup', render: s => s.start },
-        {
-          label: '', class: 'actions', render: s => s.status === 'running'
-            ? (s.protected ? h('span', { class: 'muted' }, 'protected') : [run(s, 'restart', 'Restart'), run(s, 'stop', 'Stop')])
-            : run(s, 'start', 'Start')
-        }
-      ], list.filter(s => !filter || `${s.name} ${s.display} ${s.status}`.toLowerCase().includes(filter))));
-    }
-    const load = async () => { list = await api('/api/services'); draw(); };
-    root.append(card('', h('div', { class: 'stack' }, h('div', { class: 'row' }, search, button('Refresh', load)), out)));
-    await load();
-  }
-};
-
-/* ---------- Sites ---------- */
-Pages.sites = {
-  title: 'Websites', group: 'Administration', icon: 'globe',
-  async mount(root) {
-    const grid = h('div', { class: 'grid' }), renew = h('div', { class: 'stack' });
-    const url = h('input', { placeholder: 'https://my-other-site.com', class: 'grow', 'aria-label': 'Site address' });
-    root.append(
-      h('div', { class: 'row' }, button('Check now', async b => { await act('/api/sites/check', {}, b); }, 'primary'), url,
-        button('Watch this site', async b => { if (url.value.trim() && await act('/api/sites/add', { url: url.value }, b)) url.value = ''; })),
-      grid, card('HTTPS certificate', renew));
-    async function update() {
-      const d = await api('/api/sites');
-      fill(grid, d.sites.length ? d.sites.map(s => card('', h('div', { class: 'stack site s-' + (SITE_STATE[s.state] || 'info') },
-        h('div', { class: 'row' }, h('h3', { class: 'grow' }, s.url.replace(/\/$/, '')), badge(SITE_STATE[s.state] || 'info', s.state)),
-        h('div', { class: 'muted' }, s.code ? `Code ${s.code} · ${s.ms} ms · ${s.uptime}% uptime` : s.detail || 'Waiting for the first check'),
-        s.code > 0 && s.detail && h('div', { class: 'muted break' }, s.detail),
-        sparkline(s.history, 290, 34),
-        s.certDays != null && h('div', {}, badge(s.certDays < 0 || s.certProblem ? 'crit' : s.certDays < 14 ? 'warn' : 'good',
-          s.certDays < 0 ? `Certificate expired ${-s.certDays} day(s) ago` : `Certificate: ${s.certDays} day(s) left${s.certProblem ? ' — ' + s.certProblem : ''}`),
-          h('div', { class: 'muted' }, `${s.issuer} · until ${new Date(s.certExpires).toLocaleDateString('en-US')}`)),
-        !s.certDays && s.certProblem && h('div', {}, badge('crit', 'Certificate ' + s.certProblem)),
-        h('div', { class: 'muted' }, 'DNS: ' + (s.dns || '—'), s.pointsHere === false ? [' ', badge('warn', 'does not point here')] : ''),
-        s.docRoot && h('div', { class: 'muted mono break' }, s.docRoot),
-        h('div', { class: 'row' }, h('a', { class: 'btn small', href: s.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open'),
-          s.manual && button('Remove', b => act('/api/sites/remove', { url: s.url }, b), 'small danger'))))) : h('div', { class: 'empty' }, 'No site detected in the Apache configuration.'));
-      fill(renew, d.acme ? [
-        h('p', {}, `${d.acme.kind} found: `, h('span', { class: 'mono' }, d.acme.path)),
-        h('div', { class: 'row' }, button('Renew the certificate', async b => {
-          const password = await askPassword('Renew the certificate?', `${d.acme.path} will be run on the server, then Apache will restart.`);
-          if (!password) return;
-          b.disabled = true;
-          toast('Renewing, this can take a minute…');
-          try {
-            const r = await api('/api/sites/renew', { password });
-            await dialog('Result', h('pre', {}, r.message), [{ label: 'Close', main: true }], true);
-          } catch (e) { await dialog('Failed', h('pre', {}, e.message), [{ label: 'Close', main: true }], true); }
-          b.disabled = false;
-          update();
-        }, 'primary'))
-      ] : h('p', { class: 'muted' }, 'Neither win-acme nor certbot detected. To get a free certificate: download win-acme (win-acme.com) to the server into C:\\win-acme, run wacs.exe as administrator and follow the wizard. This button will then appear.'));
-    }
-    return { update, every: 15000 };
-  }
-};
-
-/* ---------- Local network ---------- */
-Pages.lan = {
-  title: 'Local network', group: 'Network', icon: 'net',
-  async mount(root) {
-    const info = h('span', { class: 'muted' }), devices = h('div'), output = h('pre', { hidden: true });
-    const host = h('input', { placeholder: 'Address or name (e.g. 192.168.1.1, example.com)', class: 'grow', 'aria-label': 'Target' });
-    const port = h('input', { type: 'number', value: '443', min: '1', max: '65535', 'aria-label': 'Port' });
-    const run = tool => async b => {
-      if (!host.value.trim()) return toast('Enter a target.', 'warn-toast');
-      b.disabled = true;
-      output.hidden = false;
-      output.textContent = 'Running…';
-      try { output.textContent = (await api('/api/tools', { tool, host: host.value, port: Number(port.value) || 0 })).output; }
-      catch (e) { output.textContent = e.message; }
-      b.disabled = false;
-    };
-    const scan = button('Scan the network', b => act('/api/lan/scan', {}, b), 'primary');
-    root.append(h('div', { class: 'row' }, scan, info), card('Devices', devices),
-      card('Network tools (run from the server)', h('div', { class: 'stack' },
-        h('div', { class: 'row' }, host, port, button('Ping', run('ping')), button('Trace route', run('trace')), button('DNS', run('dns')), button('Test port', run('port'))), output)));
-    async function update() {
-      const d = await api('/api/lan');
-      scan.disabled = d.scanning;
-      scan.textContent = d.scanning ? 'Scanning…' : 'Scan the network';
-      info.textContent = d.last ? `${d.devices.filter(x => x.online).length} devices online on ${d.subnet} · scanned ${ago(d.last)}` : 'First scan in progress…';
-      const link = (ip, p) => [80, 443, 8080, 9443, 32400].includes(p)
-        ? h('a', { href: `${p === 443 || p === 9443 ? 'https' : 'http'}://${ip}:${p}`, target: '_blank', rel: 'noopener noreferrer' }, p) : p;
-      fill(devices, table([
-        { label: 'State', render: x => badge(x.online ? 'good' : 'info', x.online ? 'online' : 'offline') },
-        { label: 'Address', class: 'mono', render: x => x.ip },
-        { label: 'Name', render: x => [x.name || x.host || h('span', { class: 'muted' }, 'unknown'), x.role && h('span', { class: 'muted' }, ` (${x.role})`), x.name && x.host && h('div', { class: 'muted' }, x.host)] },
-        { label: 'MAC', class: 'mono', render: x => x.mac },
-        { label: 'Open ports', render: x => x.ports.length ? x.ports.flatMap((p, i) => [i ? ', ' : '', link(x.ip, p)]) : h('span', { class: 'muted' }, '—') },
-        { label: 'Ping', num: true, render: x => x.pingMs == null ? '—' : x.pingMs + ' ms' },
-        { label: 'Seen', class: 'nowrap', render: x => ago(x.lastSeen) },
-        {
-          label: '', class: 'actions', render: x => [
-            button('Name', async () => { const r = await ask('Name this device', [{ name: 'name', label: x.mac, value: x.name }]); if (r) act('/api/lan/name', { mac: x.mac, name: r.name }); }, 'small'),
-            !x.online && button('Wake', b => act('/api/lan/wake', { mac: x.mac }, b), 'small'),
-            !x.online && button('Forget', b => act('/api/lan/forget', { mac: x.mac }, b), 'small danger')
-          ]
-        }
-      ], d.devices, { empty: 'No devices yet.' }));
-    }
-    return { update, every: 5000, on: { lan: () => update() } };
-  }
-};
-
-/* ---------- Files ---------- */
-const TEXT_EXT = /\.(php|phtml|html?|css|js|mjs|json|txt|md|xml|ini|conf|cfg|htaccess|env|sql|log|yml|yaml|csv|lua|sh|bat|cmd|ps1|twig|vue|ts)$|^\.[\w-]+$/i;
-const filesState = { root: null, path: '' };
-
-Pages.files = {
-  title: 'Server files', group: 'Administration', icon: 'folder',
-  async mount(root) {
-    const roots = await api('/api/files/roots');
-    if (!roots.length) { root.append(card('', h('div', { class: 'empty' }, 'No accessible folder: XAMPP not found.'))); return; }
-    if (!roots.some(r => r.id === filesState.root)) Object.assign(filesState, { root: roots[0].id, path: '' });
-    const crumbs = h('div', { class: 'row' }), out = h('div'), progress = h('div', { class: 'muted' });
-    const join = name => filesState.path ? `${filesState.path}\\${name}` : name;
-    const query = path => `root=${filesState.root}&path=${encodeURIComponent(path)}`;
-    const go = path => { filesState.path = path; load(); };
-    const select = h('select', { 'aria-label': 'Folder', onchange: e => { filesState.root = e.target.value; go(''); } },
-      roots.map(r => h('option', { value: r.id, selected: r.id === filesState.root }, r.label)));
-
-    async function upload(items) { // [{ file, name }]
-      let done = 0, failed = 0;
-      for (const { file, name } of items) {
-        progress.textContent = `Uploading ${++done} / ${items.length}: ${name} (${bytes(file.size)})`;
-        try {
-          await api(`/api/files/upload?${query(filesState.path)}&name=${encodeURIComponent(name)}`, undefined,
-            { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
-        } catch (e) { failed++; toast(`${name}: ${e.message}`, 'error-toast'); }
-      }
-      progress.textContent = '';
-      toast(`${items.length - failed} file(s) uploaded${failed ? `, ${failed} failed` : ''}.`);
-      load();
-    }
-    const picker = h('input', { type: 'file', multiple: true, hidden: true, onchange: () => { upload([...picker.files].map(f => ({ file: f, name: f.name }))); } });
-    const folderPicker = h('input', { type: 'file', webkitdirectory: true, hidden: true, onchange: () => { upload([...folderPicker.files].map(f => ({ file: f, name: f.webkitRelativePath }))); } });
-
-    // Drag and drop, including folders.
-    async function walk(entry, prefix, into) {
-      if (entry.isFile) into.push({ file: await new Promise((ok, ko) => entry.file(ok, ko)), name: prefix + entry.name });
-      else {
-        const reader = entry.createReader();
-        for (;;) {
-          const batch = await new Promise((ok, ko) => reader.readEntries(ok, ko));
-          if (!batch.length) break;
-          for (const child of batch) await walk(child, prefix + entry.name + '/', into);
-        }
-      }
-    }
-    const drop = h('div', {
-      class: 'drop',
-      ondragover: e => { e.preventDefault(); drop.classList.add('over'); },
-      ondragleave: () => drop.classList.remove('over'),
-      ondrop: async e => {
-        e.preventDefault();
-        drop.classList.remove('over');
-        const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry()).filter(Boolean);
-        const items = [];
-        for (const entry of entries) await walk(entry, '', items);
-        if (items.length) upload(items);
-      }
-    }, 'Drag files or folders from your PC here to upload them to the server.');
-
-    async function load() {
-      let items;
-      try { items = await api('/api/files/list?' + query(filesState.path)); }
-      catch (e) {
-        if (filesState.path) return go('');
-        toast(e.message, 'error-toast');
-        return;
-      }
-      const parts = filesState.path.split('\\').filter(Boolean);
-      fill(crumbs, button(roots.find(r => r.id === filesState.root).label, () => go(''), 'small'),
-        parts.map((p, i) => ['›', button(p, () => go(parts.slice(0, i + 1).join('\\')), 'small')]));
-      fill(out, table([
-        { label: 'Name', class: 'break', render: f => h('a', { href: '#files', onclick: e => { e.preventDefault(); open(f); } }, icon(f.dir ? 'folder' : 'file'), f.name) },
-        { label: 'Size', num: true, render: f => f.dir ? '—' : bytes(f.size) },
-        { label: 'Modified', class: 'nowrap', render: f => dateTime(f.modified) },
-        {
-          label: '', class: 'actions', render: f => [
-            h('a', { class: 'btn small', href: `/api/files/download?${query(join(f.name))}`, download: f.dir ? f.name + '.zip' : f.name }, 'Download'),
-            /\.zip$/i.test(f.name) && !f.dir && button('Extract', async b => {
-              if (await confirmBox('Extract the archive?', 'Files with the same name will be overwritten (a copy is kept).', 'Extract', false))
-                if (await act('/api/files/extract', { root: filesState.root, path: join(f.name) }, b)) load();
-            }, 'small'),
-            button('Rename', async () => {
-              const r = await ask('Rename', [{ name: 'name', label: 'New name', value: f.name }]);
-              if (r && await act('/api/files/rename', { root: filesState.root, path: join(f.name), name: r.name })) load();
-            }, 'small'),
-            button('Delete', async b => {
-              if (await confirmBox(`Delete "${f.name}"?`, 'It will go to Vigie\'s trash (30 days).', 'Delete'))
-                if (await act('/api/files/delete', { root: filesState.root, path: join(f.name) }, b)) load();
-            }, 'small danger')
-          ]
-        }
-      ], items, { empty: 'Empty folder.' }));
-    }
-    function open(f) {
-      if (f.dir) go(join(f.name));
-      else if (TEXT_EXT.test(f.name) && f.size <= 2_000_000) editFile(filesState.root, join(f.name), load);
-      else location.href = `/api/files/download?${query(join(f.name))}`;
-    }
-    async function trash() {
-      const items = await api('/api/files/trash');
-      await dialog('Trash', table([
-        { label: 'Name', class: 'break', render: t => [t.name, h('div', { class: 'muted mono' }, t.original)] },
-        { label: 'Deleted on', class: 'nowrap', render: t => dateTime(t.deleted) },
-        { label: '', class: 'actions', render: t => button('Restore', async b => { if (await act('/api/files/restore', { id: t.id }, b)) { b.closest('tr').remove(); load(); } }, 'small') }
-      ], items, { empty: 'The trash is empty.' }), [{ label: 'Close', main: true }], true);
-    }
-    root.append(card('', h('div', { class: 'stack' },
-      h('div', { class: 'row' }, select,
-        button('Upload files', () => picker.click(), 'primary'), button('Upload a folder', () => folderPicker.click()),
-        button('New folder', async () => {
-          const r = await ask('New folder', [{ name: 'name', label: 'Name' }]);
-          if (r?.name && await act('/api/files/mkdir', { root: filesState.root, path: join(r.name) })) load();
-        }),
-        button('New file', async () => {
-          const r = await ask('New file', [{ name: 'name', label: 'Name', placeholder: 'page.php' }]);
-          if (r?.name && await act('/api/files/text', { root: filesState.root, path: join(r.name), content: '' })) { await load(); editFile(filesState.root, join(r.name), load); }
-        }),
-        button('Refresh', load), button('Trash', trash), picker, folderPicker),
-      crumbs, drop, progress, out)));
-    await load();
-  }
-};
-
-/* ---------- Backups ---------- */
 Pages.backups = {
-  title: 'Backups', group: 'Administration', icon: 'archive',
+  title: T('Sauvegardes', 'Backups'),
   async mount(root) {
-    const status = h('div'), list = h('div'), form = h('div');
-    const run = button('Back up now', b => act('/api/backups/run', {}, b), 'primary');
+    const step = h('div'), list = h('div'), form = h('div'), run = button(T('Sauvegarder maintenant', 'Back up now'), b => act('/api/backups/run', {}, b), 'primary big');
     let built = false;
-    function buildForm(c) {
-      const enabled = h('input', { type: 'checkbox', checked: c.enabled }), mysql = h('input', { type: 'checkbox', checked: c.includeMySql });
-      const hour = h('input', { type: 'number', min: 0, max: 23, value: c.hour }), keep = h('input', { type: 'number', min: 1, max: 90, value: c.keep });
-      const folder = h('input', { value: c.folder });
-      fill(form, h('div', { class: 'stack' },
-        h('label', { class: 'check' }, enabled, 'Automatic daily backup'),
-        h('label', { class: 'check' }, mysql, 'Include all MySQL databases'),
-        h('div', { class: 'form' }, h('label', {}, 'Hour (0 to 23)', hour), h('label', {}, 'Number of backups kept', keep), h('label', {}, 'Folder on the server', folder)),
-        h('div', { class: 'row' }, button('Save', async b => {
-          const body = { backupEnabled: enabled.checked, backupMySql: mysql.checked, backupHour: Number(hour.value), backupKeep: Number(keep.value), backupFolder: folder.value };
-          if (folder.value !== c.folder) {
-            body.password = await askPassword('Change the backup folder', 'Confirm with your password.');
-            if (!body.password) return;
-          }
+    function build(c) {
+      const on = check(c.enabled, T('Sauvegarder chaque jour', 'Back up every day')), db = check(c.includeMySql, T('Avec toutes les bases MySQL', 'With all MySQL databases'));
+      const hour = h('input', { type: 'number', min: 0, max: 23, value: c.hour }), keep = h('input', { type: 'number', min: 1, max: 90, value: c.keep }), folder = h('input', { value: c.folder, spellcheck: 'false' });
+      fill(form, h('div', { class: 'stack' }, on.el, db.el, h('div', { class: 'form' }, field(T('À quelle heure (0 à 23)', 'At what hour (0 to 23)'), hour), field(T('Combien en garder', 'How many to keep'), keep), field(T('Dossier sur le serveur', 'Folder on the server'), folder)),
+        h('div', { class: 'row' }, button(T('Enregistrer', 'Save'), async b => {
+          const body = { backupEnabled: on.box.checked, backupMySql: db.box.checked, backupHour: Number(hour.value), backupKeep: Number(keep.value), backupFolder: folder.value };
+          if (folder.value !== c.folder && !(body.password = await askPassword(T('Changer le dossier des sauvegardes', 'Change the backup folder'), folder.value))) return;
           if (await act('/api/settings', body, b)) c.folder = folder.value;
         }))));
     }
-    root.append(h('div', { class: 'row' }, run, status),
-      card('Available backups', list), card('Settings', form),
-      h('p', { class: 'muted' }, 'Contents: htdocs, Apache configuration, php.ini, my.ini, added folders and MySQL databases. Download a copy to your PC now and then: a failed disk takes its backups down with it.'));
-    async function update() {
-      const d = await api('/api/backups');
-      if (!built) { built = true; buildForm(d.settings); }
-      run.disabled = d.running;
-      fill(status, d.running ? badge('warn', d.step || 'Running…') : d.last ? badge(d.last.startsWith('Failed') ? 'crit' : 'good', d.last) : null);
-      fill(list, table([
-        { label: 'File', class: 'mono', render: f => f.name },
-        { label: 'Size', num: true, render: f => bytes(f.size) },
-        { label: 'Created on', class: 'nowrap', render: f => dateTime(f.created) },
-        {
-          label: '', class: 'actions', render: f => [
-            h('a', { class: 'btn small', href: '/api/backups/download?name=' + encodeURIComponent(f.name), download: f.name }, 'Download to this PC'),
-            button('Delete', async b => { if (await confirmBox('Delete the backup?', f.name, 'Delete')) act('/api/backups/remove', { name: f.name }, b); }, 'small danger')
-          ]
-        }
-      ], d.files, { empty: 'No backups yet.' }));
-    }
-    return { update, every: 5000, on: { backup: () => update() } };
+    root.append(h('div', { class: 'intro' }, h('p', {}, T('Tes sites, leurs bases et la configuration d’Apache et de PHP, dans un zip par jour. Télécharges-en un de temps en temps : si le disque du serveur lâche, ses sauvegardes partent avec.', 'Your sites, their databases, and the Apache and PHP configuration, in one zip per day. Download one now and then: if the server’s disk fails, its backups go with it.')), run), step, list, section(T('Réglages', 'Settings'), form));
+    return {
+      every: 5000, on: { backup: () => refresh() },
+      async update() {
+        const d = await api('/api/backups');
+        if (!built) { built = true; build(d.settings); }
+        run.disabled = d.running;
+        fill(step, d.running ? status('info', d.step || T('Sauvegarde en cours…', 'Backing up…')) : d.last && status(/^(Failed|Échec)/.test(d.last) ? 'crit' : 'ok', d.last));
+        fill(list, table([{ label: T('Faite le', 'Made on'), class: 'nowrap', render: f => dateTime(f.created) }, { label: T('Fichier', 'File'), class: 'mono break', render: f => f.name }, { label: T('Taille', 'Size'), num: true, render: f => bytes(f.size) },
+          { label: '', class: 'actions', render: f => [button(T('Remettre…', 'Bring back…'), () => restoreBackup(f), 'small'), h('a', { class: 'btn small', href: '/api/backups/download?name=' + encodeURIComponent(f.name), download: f.name }, T('Télécharger', 'Download')), button(T('Supprimer', 'Delete'), async b => { if (await confirmBox(T('Supprimer cette sauvegarde ?', 'Delete this backup?'), T(`${f.name} sera effacée pour de bon.`, `${f.name} will be gone for good.`), T('Supprimer', 'Delete'))) act('/api/backups/remove', { name: f.name }, b); }, 'small quiet')] }
+        ], d.files, { none: T('Aucune sauvegarde pour l’instant.', 'No backups yet.') }));
+      }
+    };
   }
 };
 
 /* ---------- MySQL ---------- */
 Pages.mysql = {
-  title: 'Database', group: 'Administration', icon: 'db',
+  title: T('Bases MySQL', 'MySQL databases'),
   async mount(root) {
-    const out = h('div', { class: 'stack' });
+    const out = h('div', { class: 'stack' }), stats = {}, box = h('div', { class: 'soundings wide' });
+    const LABEL = { Threads_connected: T('Connexions', 'Connections'), Threads_running: T('Requêtes en cours', 'Running queries'), Questions: T('Requêtes traitées', 'Queries handled'), Slow_queries: T('Requêtes lentes', 'Slow queries'), Aborted_connects: T('Connexions refusées', 'Refused connections'), Max_used_connections: T('Pic de connexions', 'Connection peak') };
+    for (const [k, l] of Object.entries(LABEL)) box.append((stats[k] = sounding(l)).el);
     root.append(out);
-    const label = { Uptime: 'Up for', Threads_connected: 'Connections', Threads_running: 'Running queries', Questions: 'Queries processed', Slow_queries: 'Slow queries', Aborted_connects: 'Refused connections', Max_used_connections: 'Connection peak' };
+    const col = (d, name) => d.columns.indexOf(name), INTERNAL = /^(information_schema|performance_schema|mysql|sys|phpmyadmin)$/i;
     return {
       every: 5000,
       async update() {
         const d = await api('/api/mysql');
-        if (d.error) { fill(out, card('MySQL unreachable', h('div', { class: 'stack' }, h('pre', {}, d.error), h('p', { class: 'muted' }, 'Check that MySQL is running (XAMPP page) and that the password is set in Settings.')))); return; }
-        const tiles = Object.entries(label).filter(([k]) => d.status[k] != null).map(([k, l]) => {
-          const t = tile(l);
-          t.set(k === 'Uptime' ? duration(Number(d.status[k])) : Number(d.status[k]).toLocaleString('en-US'));
-          return t.el;
-        });
-        const generic = (data, actions) => data ? table([
-          ...data.columns.map((c, i) => ({ label: c, class: 'break', render: r => c === 'Bytes' ? bytes(Number(r[i])) : (r[i] ?? '').slice(0, 300) })),
-          ...(actions ? [actions(data)] : [])
-        ], data.rows) : h('div', { class: 'empty' }, 'Unavailable.');
-        fill(out, h('div', { class: 'tiles' }, tiles), card('Databases', generic(d.databases)),
-          card('Running queries and connections', generic(d.processes, data => ({
-            label: '', class: 'actions', render: r => button('Kill', async b => {
-              const id = Number(r[data.columns.indexOf('Id')]);
-              if (await confirmBox('Kill this connection?', `Connection ${id}`, 'Kill')) act('/api/mysql/kill', { id }, b);
-            }, 'small danger')
-          }))));
+        if (d.error) return fill(out, h('div', { class: 'note crit' }, mark('crit'), h('div', {}, h('b', {}, T('MySQL ne répond pas', 'MySQL is not answering')), h('pre', {}, d.error), h('p', {}, T('Vérifie qu’il tourne, et que son mot de passe est bon dans Réglages.', 'Check that it is running, and that its password is right in Settings.'))), button(T('Démarrer MySQL', 'Start MySQL'), b => act('/api/xampp/mysql/start', { force: false }, b), 'primary')));
+        for (const [k, t] of Object.entries(stats)) t.set(d.status[k] == null ? '—' : num(d.status[k]));
+        const db = d.databases, pr = d.processes;
+        fill(out, box, section(T('Bases', 'Databases'), db ? table([
+          { label: T('Base', 'Database'), render: r => h('b', {}, r[col(db, 'Name')]) }, { label: 'Tables', num: true, render: r => num(r[col(db, 'TableCount')]) }, { label: T('Taille', 'Size'), num: true, render: r => bytes(Number(r[col(db, 'Bytes')])) },
+          { label: '', class: 'actions', render: r => !INTERNAL.test(r[col(db, 'Name')]) && h('a', { class: 'btn small', href: '/api/mysql/export?db=' + encodeURIComponent(r[col(db, 'Name')]), download: '' }, T('Télécharger en .sql', 'Download as .sql')) }], db.rows) : empty(T('Liste indisponible.', 'List unavailable.')),
+          button(T('Vérifier et réparer les tables', 'Check and repair the tables'), b => act('/api/mysql/repair', {}, b))),
+        section(T('Connexions en cours', 'Current connections'), pr ? table([
+          { label: T('Compte', 'Account'), render: r => r[col(pr, 'User')] }, { label: T('Base', 'Database'), render: r => [null, undefined, '', 'NULL'].includes(r[col(pr, 'db')]) ? '—' : r[col(pr, 'db')] }, { label: T('Depuis', 'For'), num: true, render: r => duration(Number(r[col(pr, 'Time')]) || 0) }, { label: T('Requête', 'Query'), class: 'mono break', render: r => { const q = r[col(pr, 'Info')]; return !q || q === 'NULL' ? '—' : q.slice(0, 300); } },
+          { label: '', class: 'actions', render: r => button(T('Couper', 'Kill'), async b => { const id = Number(r[col(pr, 'Id')]); if (await confirmBox(T('Couper cette connexion ?', 'Kill this connection?'), T(`Connexion ${id}`, `Connection ${id}`), T('Couper', 'Kill'))) act('/api/mysql/kill', { id }, b); }, 'small') }], pr.rows) : empty(T('Liste indisponible.', 'List unavailable.'))));
       }
     };
   }
 };
 
-/* ---------- Windows event logs ---------- */
-Pages.events = {
-  title: 'Windows logs', group: 'Tracking', icon: 'list',
+/* ---------- Défense ---------- */
+Pages.security = {
+  title: T('Attaques', 'Attacks'),
   async mount(root) {
-    const out = h('div');
-    root.append(card('System errors from the last 24 hours', out));
-    const d = await api('/api/events');
-    fill(out, table([
-      { label: 'When', class: 'nowrap', render: e => dateTime(e.time) },
-      { label: 'Level', render: e => badge(e.level === 'critical' ? 'crit' : 'warn', e.level) },
-      { label: 'Source', render: e => `${e.source} (${e.id})` },
-      { label: 'Message', class: 'break', render: e => e.message }
-    ], d.system, { empty: 'No system errors. All good.' }));
+    const seen = sounding(T('Tentatives vues', 'Attempts seen')), banned = sounding(T('Adresses bannies', 'Addresses banned')), refused = sounding(T('Mots de passe refusés', 'Passwords refused'));
+    const gate = h('section', { class: 'gate' }), attackers = h('div'), bans = h('div'), events = h('div'), logins = h('div'), note = h('p', { class: 'muted' });
+    root.append(gate, h('div', { class: 'soundings wide' }, seen.el, banned.el, refused.el),
+      section(T('Qui attaque', 'Who is attacking'), attackers), section(T('Bannies par le pare-feu', 'Banned by the firewall'), bans, button(T('Bannir une adresse…', 'Ban an address…'), () => banDialog())),
+      section(T('Tentatives, une par une', 'Attempts, one by one'), events), section(T('Connexions à Windows et au Bureau à distance', 'Windows and Remote Desktop sign-ins'), h('div', { class: 'stack' }, note, logins)));
+    const until = b => b.expires ? dateTime(b.expires) : T('toujours', 'forever');
+    async function update() {
+      const d = await api('/api/security'), failed = d.logins.filter(x => !x.success).length;
+      gate.dataset.shut = d.lockdown;
+      fill(gate, h('div', { class: 'grow' }, h('h2', {}, d.lockdown ? T('Les sites sont coupés d’Internet', 'The sites are cut off from the Internet') : T('Les sites sont ouverts', 'The sites are open')), h('p', {}, d.lockdown ? T('Seul ton réseau local y accède.', 'Only your local network can reach them.') : T('Pendant une grosse attaque, tu peux tout fermer d’un geste. Ton réseau local garde l’accès.', 'During a big attack you can shut everything in one move. Your local network keeps access.'))),
+        button(d.lockdown ? T('Rouvrir les sites', 'Reopen the sites') : T('Couper d’Internet', 'Cut off'), () => setLockdown(!d.lockdown), d.lockdown ? 'primary big' : 'danger big'));
+      seen.set(num(d.events.length), d.autoBan ? T('bannissement automatique actif', 'automatic banning on') : T('bannissement automatique coupé', 'automatic banning off'));
+      banned.set(num(d.bans.length));
+      refused.set(num(failed), d.rdpProtection ? T('Bureau à distance protégé', 'Remote Desktop protected') : T('Bureau à distance non protégé', 'Remote Desktop not protected'));
+      note.textContent = d.problem || T(`Ton adresse Internet : ${d.publicIp || 'inconnue'}. Les adresses du réseau local ne sont jamais bannies automatiquement.`, `Your Internet address: ${d.publicIp || 'unknown'}. Local network addresses are never banned automatically.`);
+      fill(attackers, table([{ label: T('Adresse', 'Address'), class: 'mono', render: a => h('a', { href: '#traffic/' + a.ip, title: T('Voir ses visites', 'See its visits') }, a.ip) }, { label: T('Ce qu’elle essaie', 'What it tries'), render: a => a.rules.join(', ') }, { label: T('Dernière demande', 'Last request'), class: 'mono break', render: a => a.lastPath }, { label: T('Tentatives', 'Attempts'), num: true, render: a => num(a.hits) }, { label: T('Danger', 'Danger'), num: true, render: a => num(a.score) }, { label: T('Vue', 'Seen'), class: 'nowrap', render: a => ago(a.last) },
+        { label: '', class: 'actions', render: a => a.banned ? status('ok', T('bannie', 'banned')) : a.exempt ? status('info', T('jamais bannie', 'never banned')) : banButton(a.ip) }], d.attackers, { none: T('Personne n’attaque en ce moment.', 'Nobody is attacking right now.') }));
+      fill(bans, table([{ label: T('Adresse', 'Address'), class: 'mono', render: b => b.ip }, { label: T('Raison', 'Reason'), class: 'break', render: b => [b.reason, b.error && h('div', {}, status('crit', T('Pare-feu : ', 'Firewall: ') + b.error))] }, { label: T('Par', 'By'), render: b => b.source === 'manual' ? T('toi', 'you') : 'Vigie' }, { label: T('Depuis', 'Since'), class: 'nowrap', render: b => dateTime(b.created) }, { label: T('Jusqu’à', 'Until'), class: 'nowrap', render: until },
+        { label: '', class: 'actions', render: b => button(T('Débloquer', 'Unblock'), x => act('/api/bans/remove', { ip: b.ip }, x), 'small') }], d.bans, { none: T('Aucune adresse bannie.', 'No banned addresses.') }));
+      fill(events, table([{ label: T('Quand', 'When'), class: 'nowrap', render: e => dateTime(e.time) }, { label: T('Adresse', 'Address'), class: 'mono', render: e => e.ip }, { label: T('Quoi', 'What'), render: e => status(e.score >= 100 ? 'crit' : 'warn', e.rule) }, { label: T('Demande', 'Request'), class: 'mono break', render: e => e.detail }, { label: '', render: e => e.banned && status('ok', T('bannie', 'banned')) }], d.events.slice(0, 100), { none: T('Aucune tentative.', 'No attempts.') }));
+      fill(logins, table([{ label: T('Quand', 'When'), class: 'nowrap', render: e => dateTime(e.time) }, { label: T('Résultat', 'Result'), render: e => status(e.success ? 'ok' : 'crit', e.success ? T('entré (Bureau à distance)', 'signed in (Remote Desktop)') : T('refusé', 'refused')) }, { label: T('Compte', 'Account'), render: e => e.user }, { label: T('Adresse', 'Address'), class: 'mono', render: e => e.ip }, { label: 'PC', render: e => e.machine }, { label: '', class: 'actions', render: e => !e.success && e.ip && banButton(e.ip) }], d.logins, { none: T('Aucune connexion notée.', 'No sign-ins recorded.') }));
+    }
+    const later = throttle(() => refresh(), 2000);
+    return { update, every: 8000, on: { threat: later, security: later, bans: later } };
   }
 };
 
-/* ---------- Alerts ---------- */
-Pages.alerts = {
-  title: 'Alerts', group: 'Tracking', icon: 'bell',
+/* ---------- Audit ---------- */
+Pages.audit = {
+  title: T('Inspection', 'Inspection'),
   async mount(root) {
-    const out = h('div');
-    root.append(h('div', { class: 'row' },
-      button('Clear all', async b => { if (await confirmBox('Clear the alerts?', 'The action history is kept.', 'Clear')) act('/api/alerts/clear', {}, b); }),
-      button('Test the Discord notification', b => act('/api/alerts/test', {}, b))), card('', out));
-    setUnread(0);
-    const update = async () => fill(out, alertRows(await api('/api/alerts')));
-    return { update, every: 10000, on: { alert: () => { setUnread(0); update(); } } };
+    const out = h('div', { class: 'stack' });
+    async function show(report) {
+      const issues = await api('/api/todo').catch(() => []), level = report.score >= 85 ? 'ok' : report.score >= 60 ? 'warn' : 'crit';
+      const row = c => { const fix = c.key && issues.find(i => i.id === 'audit:' + c.key && i.button); return h('li', { class: 'issue ' + (LEVEL[c.level] ?? 'ok') }, mark(LEVEL[c.level] ?? 'ok'), h('div', { class: 'issue-text' }, h('b', {}, c.title), c.detail && h('p', { class: 'break' }, c.detail), c.fix && !fix && h('p', { class: 'advice' }, c.fix)), fix && button(fix.button, async b => { await fixIssue(fix, b); again(b); }, 'primary')); };
+      const bad = report.checks.filter(c => c.level !== 'ok'), good = report.checks.filter(c => c.level === 'ok');
+      fill(out, h('section', { class: 'score ' + level }, h('strong', {}, report.score), h('div', { class: 'grow' }, h('h2', {}, level === 'ok' ? T('Bien protégé', 'Well protected') : level === 'warn' ? T('À améliorer', 'Could be better') : T('À corriger vite', 'Fix soon')), h('p', { class: 'muted' }, T(`${good.length} points sur ${report.checks.length} sont bons. Inspecté ${ago(report.time)}.`, `${good.length} of ${report.checks.length} checks are fine. Inspected ${ago(report.time)}.`)), gauge(report.score, level)), button(T('Inspecter de nouveau', 'Inspect again'), again)),
+        bad.length > 0 && h('ul', { class: 'issues' }, bad.map(row)), h('details', { class: 'later' }, h('summary', {}, T(`Ce qui va bien (${good.length})`, `What is fine (${good.length})`)), h('ul', { class: 'issues' }, good.map(row))));
+    }
+    async function again(b) {
+      if (b) { b.disabled = true; b.classList.add('busy'); }
+      try { await show(await api('/api/audit/run', {})); } catch (e) { toast(e.message, 'crit'); }
+      if (b) { b.disabled = false; b.classList.remove('busy'); }
+    }
+    root.append(out);
+    await show(await api('/api/audit'));
   }
 };
 
-/* ---------- Action history ---------- */
-Pages.history = {
-  title: 'Action history', group: 'Tracking', icon: 'clock',
+/* ---------- Réseau ---------- */
+Pages.lan = {
+  title: T('Appareils', 'Devices'),
   async mount(root) {
-    const out = h('div');
-    root.append(card('', out));
+    const info = h('p', { class: 'grow' }), devices = h('div'), output = h('pre', { hidden: true }), host = h('input', { class: 'grow', placeholder: T('Adresse ou nom, par exemple 192.168.1.1', 'Address or name, for example 192.168.1.1'), 'aria-label': T('Cible', 'Target'), spellcheck: 'false' }), port = h('input', { type: 'number', value: '443', min: 1, max: 65535, 'aria-label': 'Port' });
+    const run = (tool, label) => button(label, async b => {
+      if (!host.value.trim()) return toast(T('Indique une adresse ou un nom.', 'Enter an address or a name.'), 'warn');
+      b.disabled = true; output.hidden = false; output.textContent = '…';
+      try { output.textContent = (await api('/api/tools', { tool, host: host.value.trim(), port: Number(port.value) || 0 })).output; } catch (e) { output.textContent = e.message; }
+      b.disabled = false;
+    });
+    const scan = button(T('Chercher les appareils', 'Look for devices'), b => act('/api/lan/scan', {}, b), 'primary');
+    root.append(h('div', { class: 'intro' }, info, scan), devices, section(T('Tester depuis le serveur', 'Test from the server'), h('div', { class: 'stack' }, h('div', { class: 'row' }, host, port, run('ping', 'Ping'), run('port', T('Tester le port', 'Test the port')), run('dns', T('Chercher le nom (DNS)', 'Look up the name (DNS)')), run('trace', T('Tracer la route', 'Trace the route'))), output)));
+    const web = (ip, p) => [80, 443, 8080, 9443, 32400].includes(p) ? h('a', { href: `${p === 443 || p === 9443 ? 'https' : 'http'}://${ip}:${p}`, target: '_blank', rel: 'noopener noreferrer' }, p) : p;
     return {
-      every: 10000,
+      every: 5000, on: { lan: () => refresh() },
       async update() {
-        fill(out, table([
-          { label: 'When', class: 'nowrap', render: a => dateTime(a.time) },
-          { label: 'From', class: 'mono', render: a => a.ip },
-          { label: 'Action', render: a => badge(a.ok ? 'good' : 'crit', a.action) },
-          { label: 'Detail', class: 'break', render: a => a.detail }
-        ], await api('/api/actions'), { empty: 'No actions yet.' }));
+        const d = await api('/api/lan'), on = d.devices.filter(x => x.online).length;
+        scan.disabled = d.scanning;
+        scan.textContent = d.scanning ? T('Recherche…', 'Looking…') : T('Chercher les appareils', 'Look for devices');
+        info.textContent = d.last ? T(`${plural(on, 'appareil allumé', 'appareils allumés')} sur ${d.subnet}, vu ${ago(d.last)}.`, `${plural(on, 'device on', 'devices on')} on ${d.subnet}, seen ${ago(d.last)}.`) : d.scanning ? T('Première recherche, environ 20 secondes…', 'First search, about 20 seconds…') : T('Trouve ce qui est branché sur le même réseau que le serveur.', 'Finds what is on the same network as the server.');
+        fill(devices, table([{ label: T('Appareil', 'Device'), render: x => h('div', { class: 'named' }, mark(x.online ? 'ok' : 'info'), h('div', {}, h('b', {}, x.name || x.host || T('inconnu', 'unknown')), h('div', { class: 'muted' }, [x.role, x.name && x.host, !x.online && T('éteint', 'off')].filter(Boolean).join(', ')))) }, { label: T('Adresse', 'Address'), class: 'mono', render: x => [x.ip, h('div', { class: 'muted' }, x.mac)] },
+          { label: T('Ports ouverts', 'Open ports'), render: x => x.ports.length ? x.ports.flatMap((p, i) => [i ? ', ' : '', web(x.ip, p)]) : '—' }, { label: 'Ping', num: true, render: x => x.pingMs == null ? '—' : x.pingMs + ' ms' }, { label: T('Vu', 'Seen'), class: 'nowrap', render: x => ago(x.lastSeen) },
+          { label: '', class: 'actions', render: x => [button(T('Nommer', 'Name'), async () => { const r = await ask(T('Nommer cet appareil', 'Name this device'), [{ name: 'name', label: x.ip, value: x.name }], T('Enregistrer', 'Save')); if (r) act('/api/lan/name', { mac: x.mac, name: r.name }); }, 'small'), !x.online && button(T('Allumer', 'Wake'), b => act('/api/lan/wake', { mac: x.mac }, b), 'small'), !x.online && button(T('Oublier', 'Forget'), b => act('/api/lan/forget', { mac: x.mac }, b), 'small quiet')] }
+        ], d.devices, { none: T('Aucun appareil trouvé pour l’instant.', 'No devices found yet.') }));
       }
     };
+  }
+};
+Pages.connections = {
+  title: T('Connexions', 'Connections'),
+  async mount(root) {
+    let filter = '', mode = 'ESTABLISHED', list = [];
+    const top = h('div'), all = h('div'), nics = h('div'), select = h('select', { 'aria-label': T('État', 'State'), onchange: e => { mode = e.target.value; draw(); } }, h('option', { value: 'ESTABLISHED' }, T('En cours', 'Active')), h('option', { value: 'LISTENING' }, T('Ports à l’écoute', 'Listening ports')), h('option', { value: '' }, T('Toutes', 'All')));
+    const STATE = { ESTABLISHED: T('en cours', 'active'), LISTENING: T('à l’écoute', 'listening'), TIME_WAIT: T('se ferme', 'closing'), CLOSE_WAIT: T('se ferme', 'closing') };
+    function draw() {
+      const rows = list.filter(c => (!mode || c.state === mode) && (!filter || `${c.remote} ${c.localPort} ${c.remotePort} ${c.process} ${c.local}`.toLowerCase().includes(filter))).sort((a, b) => a.localPort - b.localPort);
+      fill(all, table([{ label: T('Programme', 'Program'), render: c => `${c.process} (${c.pid})` }, { label: T('Ici', 'Here'), class: 'mono', render: c => `${c.local}:${c.localPort}` }, { label: T('En face', 'Other side'), class: 'mono', render: c => c.remotePort ? `${c.remote}:${c.remotePort}` : '—' }, { label: T('État', 'State'), render: c => STATE[c.state] ?? c.state.toLowerCase() }, { label: T('Protocole', 'Protocol'), render: c => c.proto }], rows.slice(0, 400)));
+      const groups = {};
+      for (const c of list) if (c.state === 'ESTABLISHED' && !['127.0.0.1', '::1'].includes(c.remote)) { const g = groups[c.remote] ??= { ip: c.remote, count: 0, ports: new Set(), programs: new Set() }; g.count++; g.ports.add(c.localPort); g.programs.add(c.process); }
+      fill(top, table([{ label: T('Adresse', 'Address'), class: 'mono', render: g => g.ip }, { label: T('Connexions', 'Connections'), num: true, render: g => g.count }, { label: T('Programmes', 'Programs'), render: g => [...g.programs].join(', ') }, { label: T('Ports du serveur', 'Server ports'), render: g => [...g.ports].slice(0, 6).join(', ') }, { label: '', class: 'actions', render: g => banButton(g.ip) }], Object.values(groups).sort((a, b) => b.count - a.count).slice(0, 30), { none: T('Personne n’est connecté.', 'Nobody is connected.') }));
+    }
+    root.append(section(T('Qui est connecté au serveur', 'Who is connected to the server'), top), section(T('Toutes les connexions', 'All connections'), h('div', { class: 'stack' }, h('div', { class: 'row' }, searchBox(T('Filtrer : adresse, port, programme…', 'Filter: address, port, program…'), v => { filter = v; draw(); }), select), all)), section(T('Cartes réseau', 'Network adapters'), nics));
+    return { every: 4000, async update() {
+      const [c, o] = await Promise.all([api('/api/connections'), api('/api/overview')]);
+      list = c;
+      fill(nics, table([{ label: T('Carte', 'Adapter'), render: n => n.name }, { label: T('Adresse', 'Address'), class: 'mono', render: n => n.address }, { label: T('Vitesse', 'Speed'), num: true, render: n => n.speed > 0 ? `${num(n.speed / 1e6)} Mbit/s` : '—' }, { label: T('Reçu', 'Received'), num: true, render: n => `${rate(n.rateIn)} (${bytes(n.totalIn)})` }, { label: T('Envoyé', 'Sent'), num: true, render: n => `${rate(n.rateOut)} (${bytes(n.totalOut)})` }], o.interfaces));
+      if (!all.matches(':hover')) draw();
+    } };
+  }
+};
+
+/* ---------- Journal ---------- */
+Pages.journal = {
+  title: T('Chronologie', 'Timeline'),
+  async mount(root) {
+    let kind = '', entries = [], target = Number(state.arg) || 0;
+    const out = h('div', { class: 'log' }), tabs = h('div', { class: 'choice', role: 'group', 'aria-label': T('Afficher', 'Show') }), days = h('select', { 'aria-label': T('Période', 'Period'), onchange: () => refresh() }, h('option', { value: 1 }, T('24 heures', '24 hours')), h('option', { value: 7 }, T('7 jours', '7 days')), h('option', { value: 30 }, T('30 jours', '30 days')));
+    const drawTabs = () => fill(tabs, [['', T('Tout', 'All')], ['seen', T('Vu', 'Seen')], ['done', T('Fait', 'Done')]].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(kind === k), onclick: () => { kind = k; drawTabs(); draw(); } }, l)));
+    function draw() {
+      const rows = entries.filter(e => !kind || e.kind === kind), groups = new Map();
+      for (const e of rows.slice(0, 600)) { const d = new Date(e.time).toDateString(); (groups.get(d) ?? groups.set(d, []).get(d)).push(e); }
+      fill(out, rows.length ? [...groups.values()].map(list => [h('h2', {}, day(list[0].time)), h('ol', {}, list.map(e => h('li', { class: e.kind, 'data-time': e.time }, h('time', {}, hm(e.time)), mark(e.kind === 'done' ? e.ok ? 'ok' : 'crit' : LEVEL[e.level] ?? 'info'), h('div', {}, h('b', {}, e.title + (e.count > 1 ? ` × ${e.count}` : '')), e.detail && h('p', { class: 'break' }, e.detail)), h('span', { class: 'who' }, e.kind === 'seen' ? T('vu', 'seen') : e.by === 'you' ? T('fait par toi', 'done by you') : T('fait par Vigie', 'done by Vigie')))))]) : empty(T('Rien dans cette période.', 'Nothing in this period.')));
+      if (target) { const el = [...out.querySelectorAll('li')].find(li => Number(li.dataset.time) <= target); target = 0; if (el) { el.classList.add('here'); requestAnimationFrame(() => el.scrollIntoView({ block: 'center' })); } }
+    }
+    drawTabs();
+    root.append(h('div', { class: 'row' }, tabs, days), out);
+    return { every: 10000, async update() { entries = (await api('/api/timeline?from=' + (Date.now() - days.value * 86400000))).entries; draw(); }, on: { alert: throttle(() => refresh(), 1500) } };
+  }
+};
+Pages.alerts = {
+  title: T('Alertes', 'Alerts'),
+  async mount(root) {
+    const out = h('div');
+    setUnread(0);
+    root.append(h('div', { class: 'row' }, button(T('Tester la notification Discord', 'Test the Discord notification'), b => act('/api/alerts/test', {}, b)), button(T('Tout effacer', 'Clear all'), async b => { if (await confirmBox(T('Effacer les alertes ?', 'Clear the alerts?'), T('L’historique des actions est gardé.', 'The action history is kept.'), T('Effacer', 'Clear'))) act('/api/alerts/clear', {}, b); }, 'quiet')), out);
+    return { every: 10000, on: { alert: () => { setUnread(0); refresh(); } }, async update() { fill(out, table([{ label: T('Quand', 'When'), class: 'nowrap', render: a => dateTime(a.time) }, { label: T('Alerte', 'Alert'), render: a => h('div', { class: 'named' }, mark(LEVEL[a.severity]), h('div', {}, h('b', {}, a.title), h('div', { class: 'muted break' }, a.message))) }], await api('/api/alerts'), { none: T('Aucune alerte.', 'No alerts.') })); } };
+  }
+};
+Pages.history = {
+  title: T('Actions', 'Actions'),
+  async mount(root) {
+    const out = h('div'), you = ip => /^[\d.]+$|:/.test(ip);
+    root.append(out);
+    return { every: 10000, async update() { fill(out, table([{ label: T('Quand', 'When'), class: 'nowrap', render: a => dateTime(a.time) }, { label: T('Action', 'Action'), render: a => status(a.ok ? 'ok' : 'crit', a.action) }, { label: T('Détail', 'Detail'), class: 'break', render: a => a.detail }, { label: T('Par', 'By'), class: 'mono', render: a => you(a.ip) ? a.ip : 'Vigie' }], await api('/api/actions'), { none: T('Aucune action pour l’instant.', 'No actions yet.') })); } };
+  }
+};
+Pages.events = {
+  title: T('Erreurs de Windows', 'Windows errors'),
+  async mount(root) {
+    const d = await api('/api/events'), groups = new Map();
+    // La même erreur répétée cent fois tient sur une ligne : la liste arrive de la plus récente à la plus ancienne.
+    for (const e of d.system) {
+      const key = [e.source, e.id, e.level, e.message].join('\n'), g = groups.get(key);
+      if (g) { g.count++; g.time = Math.max(g.time, e.time); } else groups.set(key, { ...e, count: 1 });
+    }
+    root.append(h('p', { class: 'muted' }, T('Ce que Windows a signalé sur le serveur ces dernières 24 heures.', 'What Windows reported on the server in the last 24 hours.')), table([
+      { label: T('Dernière fois', 'Last time'), class: 'nowrap', render: e => dateTime(e.time) },
+      { label: 'Source', render: e => status(LEVEL[e.level] ?? 'warn', `${e.source} (${e.id})`) },
+      { label: T('Fois', 'Times'), num: true, render: e => num(e.count) },
+      { label: 'Message', class: 'break', render: e => e.message || h('span', { class: 'muted' }, T('sans explication', 'no explanation')) }
+    ], [...groups.values()], { none: T('Aucune erreur.', 'No errors.') }));
   }
 };
 
 /* ---------- Console ---------- */
 const consoleState = { output: '', history: [] };
 Pages.console = {
-  title: 'Remote console', group: 'Tools', icon: 'term',
+  title: 'Console',
   async mount(root) {
-    const out = h('div', { class: 'stack' });
-    root.append(out);
     async function render() {
       state.me = await api('/api/me');
-      if (state.me.terminalUntil < Date.now()) {
-        fill(out, card('Console closed', h('div', { class: 'stack' },
-          h('p', {}, 'The console runs PowerShell commands on the server with full rights. It stays closed for safety and closes itself again after 30 minutes.'),
-          h('div', { class: 'row' }, button('Open the console', async () => {
-            const password = await askPassword('Open the console', 'Confirm your password.');
-            if (password && await act('/api/terminal/enable', { password })) render();
-          }, 'primary')))));
-        return;
-      }
-      const screen = h('pre', {}, consoleState.output || 'PowerShell ready.\n');
-      const input = h('input', { class: 'grow mono', placeholder: 'PowerShell command (Enter to run)', 'aria-label': 'Command' });
+      if (state.me.terminalUntil < Date.now()) return fill(root, h('div', { class: 'note' }, h('div', {}, h('b', {}, T('La console est fermée', 'The console is closed')), h('p', {}, T('Elle lance des commandes PowerShell sur le serveur, avec tous les droits. Elle se referme seule au bout de 30 minutes.', 'It runs PowerShell commands on the server with full rights. It closes by itself after 30 minutes.'))), button(T('Ouvrir la console', 'Open the console'), async () => { const password = await askPassword(T('Ouvrir la console', 'Open the console'), ''); if (password && await act('/api/terminal/enable', { password })) render(); }, 'primary')));
+      const screen = h('pre', { class: 'screen', tabindex: 0 }, consoleState.output || T('PowerShell est prêt.\n', 'PowerShell is ready.\n')), input = h('input', { class: 'grow mono', placeholder: T('Commande, puis Entrée', 'Command, then Enter'), 'aria-label': T('Commande', 'Command'), autocomplete: 'off', spellcheck: 'false' });
       let index = consoleState.history.length, busy = false;
-      async function send(command) {
+      async function run(command) {
         if (busy || !command.trim()) return;
         busy = true;
         consoleState.history.push(command);
@@ -893,8 +253,7 @@ Pages.console = {
         consoleState.output += `\nPS> ${command}\n`;
         screen.textContent = consoleState.output + '…';
         input.value = '';
-        try { consoleState.output += (await api('/api/terminal/run', { command })).output; }
-        catch (e) { consoleState.output += e.message + '\n'; if (e.status === 403) { busy = false; return render(); } }
+        try { consoleState.output += (await api('/api/terminal/run', { command })).output; } catch (e) { consoleState.output += e.message + '\n'; if (e.status === 403) { busy = false; return render(); } }
         consoleState.output = consoleState.output.slice(-60000);
         screen.textContent = consoleState.output;
         screen.scrollTop = screen.scrollHeight;
@@ -902,131 +261,78 @@ Pages.console = {
         input.focus();
       }
       input.addEventListener('keydown', e => {
-        if (e.key === 'Enter') send(input.value);
+        if (e.key === 'Enter') run(input.value);
         else if (e.key === 'ArrowUp' && index > 0) { input.value = consoleState.history[--index]; e.preventDefault(); }
         else if (e.key === 'ArrowDown') input.value = consoleState.history[++index] || '';
       });
-      const quick = [['IP addresses', 'ipconfig /all'], ['Open ports', 'netstat -ano | Select-String LISTENING'],
-        ['System info', 'systeminfo'], ['Open sessions', 'quser'], ['Largest htdocs folders', 'Get-ChildItem C:\\xampp\\htdocs -Directory | ForEach-Object { [pscustomobject]@{Folder=$_.Name; MB=[math]::Round((Get-ChildItem $_.FullName -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum/1MB,1)} } | Sort-Object MB -Descending | Format-Table']];
-      fill(out, card('PowerShell (system rights)', h('div', { class: 'stack' },
-        h('div', { class: 'row' }, quick.map(([l, c]) => button(l, () => send(c), 'small'))),
-        screen, h('div', { class: 'row' }, input, button('Run', () => send(input.value), 'primary'),
-          button('Clear', () => { consoleState.output = ''; screen.textContent = ''; }),
-          button('Close the console', async () => { if (await act('/api/terminal/disable')) render(); }, 'danger')),
-        h('p', { class: 'muted' }, `Open until ${clock(state.me.terminalUntil)}. Every command is recorded in the history. Programs that wait for input don't work here.`))));
+      const quick = [[T('Adresses IP', 'IP addresses'), 'ipconfig /all'], [T('Ports ouverts', 'Open ports'), 'netstat -ano | Select-String LISTENING'], [T('Infos du système', 'System info'), 'systeminfo'], [T('Sessions ouvertes', 'Open sessions'), 'quser']];
+      fill(root, h('div', { class: 'row' }, quick.map(([l, c]) => button(l, () => run(c), 'small'))), screen, h('div', { class: 'row' }, input, button(T('Lancer', 'Run'), () => run(input.value), 'primary'), button(T('Vider', 'Clear'), () => { consoleState.output = ''; screen.textContent = ''; }), button(T('Fermer la console', 'Close the console'), async () => { if (await act('/api/terminal/disable')) render(); })),
+        h('p', { class: 'muted' }, T(`Ouverte jusqu’à ${hm(state.me.terminalUntil)}. Chaque commande est notée dans le journal. Les programmes qui posent une question ne marchent pas ici.`, `Open until ${hm(state.me.terminalUntil)}. Every command is written in the log. Programs that ask a question do not work here.`)));
       input.focus();
     }
     await render();
   }
 };
 
-/* ---------- Settings ---------- */
+/* ---------- Réglages ---------- */
 Pages.settings = {
-  title: 'Settings', group: 'Tools', icon: 'sliders',
+  title: T('Réglages', 'Settings'),
   async mount(root) {
-    const x = await api('/api/settings');
-    const input = (value, attrs = {}) => h('input', { ...attrs, value: value ?? '' });
-    const check = (value, label) => { const box = h('input', { type: 'checkbox', checked: value }); return { box, el: h('label', { class: 'check' }, box, label) }; };
-    const field = (label, el) => h('label', {}, label, el);
-    async function save(body, btn, needsPassword) {
-      if (needsPassword) {
-        body.password = await askPassword('Sensitive setting', 'Confirm with your password.');
-        if (!body.password) return;
-      }
+    const x = await api('/api/settings'), input = (value, attrs = {}) => h('input', { ...attrs, value: value ?? '' }), number = (value, min, max) => input(value, { type: 'number', min, max });
+    const area = (list, placeholder) => { const el = h('textarea', { rows: 3, placeholder, spellcheck: 'false' }); el.value = list.join('\n'); return el; }, lines = el => el.value.split('\n').map(v => v.trim()).filter(Boolean), same = (a, b) => a.join('\n') === b.join('\n');
+    async function save(body, btn, secret) {
+      if (secret && !(body.password = await askPassword(T('Réglage sensible', 'Sensitive setting'), T('Confirme avec ton mot de passe.', 'Confirm with your password.')))) return;
       if (await act('/api/settings', body, btn)) route();
     }
+    const saver = fn => h('div', { class: 'row' }, button(T('Enregistrer', 'Save'), fn, 'primary')), saved = T('enregistré ; vide = inchangé, « - » = retirer', 'saved; empty = unchanged, "-" = remove');
 
-    const autoBan = check(x.autoBan, 'Automatically ban attackers targeting the site');
-    const rdp = check(x.rdpProtection, 'Ban attacks on Remote Desktop');
-    const publicIp = check(x.publicIpCheck, 'Check the public IP (api.ipify.org) to monitor DNS');
-    const lanScan = check(x.lanAutoScan, 'Scan the local network every 10 minutes');
-    const threshold = input(x.banThreshold, { type: 'number', min: 30, max: 1000 });
-    const hours = input(x.banHours, { type: 'number', min: 1, max: 8760 });
-    const failures = input(x.rdpMaxFailures, { type: 'number', min: 3, max: 50 });
-    const whitelist = h('textarea', { rows: 3, placeholder: 'One address or range per line, e.g. 203.0.113.5 or 203.0.113.0/24' });
-    whitelist.value = x.whitelist.join('\n');
-    const lines = area => area.value.split('\n').map(v => v.trim()).filter(Boolean);
-    const same = (a, b) => a.join('\n') === b.join('\n');
+    const language = h('select', {}, [['auto', T('Comme Windows', 'Like Windows')], ['fr', 'Français'], ['en', 'English']].map(([v, l]) => h('option', { value: v }, l)));
+    language.value = langPref();
+    language.onchange = async () => { localStorage.setItem('vigie-lang', language.value); await api('/api/settings', { language: language.value }).catch(() => { }); location.reload(); };
 
-    const xamppPath = input(x.xamppPath, { placeholder: x.detected || 'C:\\xampp' });
-    const mysqlUser = input(x.mySqlUser);
-    const mysqlPassword = input('', { type: 'password', autocomplete: 'new-password', placeholder: x.hasMySqlPassword ? '(saved) — empty = unchanged, "-" = none' : 'none' });
-    const webhook = input('', { type: 'password', autocomplete: 'off', placeholder: x.hasDiscordWebhook ? '(saved) — empty = unchanged, "-" = remove' : 'https://discord.com/api/webhooks/…' });
-    const cpu = input(x.cpuAlert, { type: 'number' }), ram = input(x.ramAlert, { type: 'number' }), disk = input(x.diskAlert, { type: 'number' });
-    const extra = h('textarea', { rows: 3, placeholder: 'One folder per line, e.g. D:\\game-server' });
-    extra.value = x.extraRoots.join('\n');
+    const ban = check(x.autoBan, T('Bannir automatiquement ceux qui attaquent les sites', 'Automatically ban those who attack the sites')), rdp = check(x.rdpProtection, T('Bannir ceux qui essaient des mots de passe Windows', 'Ban those who try Windows passwords'));
+    const threshold = number(x.banThreshold, 30, 1000), hours = number(x.banHours, 1, 8760), failures = number(x.rdpMaxFailures, 3, 50), whitelist = area(x.whitelist, '203.0.113.5');
+    const xampp = input(x.xamppPath, { placeholder: x.detected || 'C:\\xampp', spellcheck: 'false' }), user = input(x.mySqlUser), pass = input('', { type: 'password', autocomplete: 'new-password', placeholder: x.hasMySqlPassword ? saved : T('aucun', 'none') }), extra = area(x.extraRoots, 'D:\\jeu');
+    const hook = input('', { type: 'password', autocomplete: 'off', placeholder: x.hasDiscordWebhook ? saved : 'https://discord.com/api/webhooks/…' }), cpu = number(x.cpuAlert, 1, 100), ram = number(x.ramAlert, 1, 100), disk = number(x.diskAlert, 1, 100);
+    const ip = check(x.publicIpCheck, T('Vérifier que les noms de domaine mènent bien ici', 'Check that domain names lead here'), T('Demande ton adresse Internet à api.ipify.org.', 'Asks api.ipify.org for your Internet address.')), lan = check(x.lanAutoScan, T('Chercher les appareils du réseau toutes les 10 minutes', 'Look for network devices every 10 minutes'));
+    const now = input('', { type: 'password', autocomplete: 'current-password' }), next = input('', { type: 'password', autocomplete: 'new-password' }), again = input('', { type: 'password', autocomplete: 'new-password' }), file = h('input', { type: 'file', accept: '.exe', 'aria-label': 'VigieServeur.exe' }), bar = gauge(0, '');
+    bar.hidden = true;
 
-    const current = input('', { type: 'password', autocomplete: 'current-password' });
-    const next = input('', { type: 'password', autocomplete: 'new-password' });
-    const again = input('', { type: 'password', autocomplete: 'new-password' });
-    const updateFile = h('input', { type: 'file', accept: '.exe' });
-
-    async function enableTotp() {
-      const password = await askPassword('Two-factor authentication', 'Confirm your password.');
+    async function twoFactor() {
+      const password = await askPassword(T('Connexion en deux étapes', 'Two-step sign-in'), T('Confirme d’abord ton mot de passe.', 'Confirm your password first.'));
       if (!password) return;
       let setup;
-      try { setup = await api('/api/totp/setup', { password }); } catch (e) { return toast(e.message, 'error-toast'); }
-      const code = input('', { inputmode: 'numeric', maxlength: 7 });
-      await dialog('Add Vigie to your phone', h('div', { class: 'stack' },
-        h('p', {}, 'In Google Authenticator or Authy: "Add" → "Enter a setup key", then copy this in:'),
-        h('pre', {}, setup.secret.match(/.{1,4}/g).join(' ')),
-        field('6-digit code shown on your phone', code)), [
-        { label: 'Cancel', value: () => null },
-        { label: 'Turn on', class: 'primary', main: true, value: async () => (await act('/api/totp/enable', { code: code.value })) ? true : undefined }
-      ]);
+      try { setup = await api('/api/totp/setup', { password }); } catch (e) { return toast(e.message, 'crit'); }
+      const code = input('', { inputmode: 'numeric', maxlength: 7, autocomplete: 'one-time-code' });
+      await dialog(T('Ajoute Vigie à ton téléphone', 'Add Vigie to your phone'), [h('p', {}, T('Dans Google Authenticator ou Authy, choisis « Saisir une clé de configuration » et recopie :', 'In Google Authenticator or Authy, choose "Enter a setup key" and copy:')), h('pre', {}, setup.secret.match(/.{1,4}/g).join(' ')), field(T('Code à 6 chiffres affiché par le téléphone', '6-digit code shown on the phone'), code)], [CANCEL, { label: T('Activer', 'Turn on'), class: 'primary', main: true, value: async () => await act('/api/totp/enable', { code: code.value }) ? true : undefined }]);
       route();
     }
     async function update(btn) {
-      const file = updateFile.files[0];
-      if (!file) return toast('Choose the VigieServeur.exe file first.', 'warn-toast');
-      const password = await askPassword('Update Vigie', 'The service will restart on the server. Confirm your password.');
+      if (!file.files[0]) return toast(T('Choisis d’abord le nouveau VigieServeur.exe.', 'Choose the new VigieServeur.exe first.'), 'warn');
+      const password = await askPassword(T('Mettre à jour Vigie', 'Update Vigie'), T('Vigie redémarre sur le serveur. Tes sites continuent de tourner.', 'Vigie restarts on the server. Your sites keep running.'), T('Mettre à jour', 'Update'));
       if (!password) return;
       btn.disabled = true;
-      toast('Uploading the update…');
+      bar.hidden = false;
       try {
         const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(password)));
-        const r = await api('/api/update', undefined, { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream', 'X-Vigie-Password': encoded } });
+        const r = await send('/api/update', file.files[0], { 'X-Vigie-Password': encoded }, v => { bar.firstChild.style.width = v * 100 + '%'; });
         toast(r.message);
         setTimeout(() => location.reload(), 30000);
-      } catch (e) { toast(e.message, 'error-toast'); }
-      btn.disabled = false;
+      } catch (e) { toast(e.message, 'crit'); bar.hidden = true; btn.disabled = false; }
     }
-    async function power(action, label) {
-      const password = await askPassword(`${label} the server?`, 'Sites will go down. The server waits 30 seconds before acting.' + (action === 'shutdown' ? ' Once off, only Wake-on-LAN or the PC\'s power button will turn it back on.' : ''));
-      if (password) act('/api/power', { action, password });
-    }
-
-    root.append(
-      card('Appearance', h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'The theme applies right away and is remembered on this device.'), themePicker())),
-      card('Protection', h('div', { class: 'stack' }, autoBan.el, rdp.el,
-        h('div', { class: 'form' }, field('Score that triggers a ban', threshold), field('Ban duration (hours)', hours), field('Tolerated Windows login failures', failures)),
-        field('Whitelist (never banned)', whitelist),
-        h('div', { class: 'row' }, button('Save', b => save({ autoBan: autoBan.box.checked, rdpProtection: rdp.box.checked, banThreshold: Number(threshold.value), banHours: Number(hours.value), rdpMaxFailures: Number(failures.value), whitelist: lines(whitelist) }, b, !same(lines(whitelist), x.whitelist)), 'primary')))),
-      card('Server and notifications', h('div', { class: 'stack' },
-        h('div', { class: 'form' }, field(`XAMPP folder${x.detected ? ' (detected: ' + x.detected + ')' : ''}`, xamppPath), field('MySQL user', mysqlUser), field('MySQL password', mysqlPassword),
-          field('Discord webhook for alerts', webhook), field('CPU alert (%)', cpu), field('Memory alert (%)', ram), field('Disk alert (%)', disk)),
-        field('Extra accessible folders (files and backups)', extra), publicIp.el, lanScan.el,
-        h('div', { class: 'row' }, button('Save', b => {
-          const body = { mySqlUser: mysqlUser.value, mySqlPassword: mysqlPassword.value, discordWebhook: webhook.value, cpuAlert: Number(cpu.value), ramAlert: Number(ram.value), diskAlert: Number(disk.value), publicIpCheck: publicIp.box.checked, lanAutoScan: lanScan.box.checked };
-          if (xamppPath.value !== x.xamppPath) body.xamppPath = xamppPath.value;
-          if (!same(lines(extra), x.extraRoots)) body.extraRoots = lines(extra);
-          save(body, b, webhook.value || body.xamppPath != null || body.extraRoots);
-        }, 'primary')))),
-      card('Access to Vigie', h('div', { class: 'stack' },
-        h('p', { class: 'muted' }, `Signed in with ${state.me.account ? 'the Windows account "' + state.me.account + '"' : 'the Vigie password'}. You can also set a password specific to Vigie (leave the account blank when signing in).`),
-        h('div', { class: 'form' }, field('Current login password', current), field('Vigie password (10 characters minimum)', next), field('Type the new one again', again)),
-        h('div', { class: 'row' }, button('Save the Vigie password', async b => {
-          if (next.value !== again.value) return toast('The two entries don\'t match.', 'warn-toast');
-          if (await act('/api/password', { current: current.value, next: next.value }, b)) current.value = next.value = again.value = '';
-        })),
-        h('div', { class: 'row' }, badge(x.totp ? 'good' : 'warn', x.totp ? 'Two-factor authentication on' : 'Two-factor authentication off'),
-          x.totp ? button('Turn off', async () => { const password = await askPassword('Turn off two-factor authentication', ''); if (password && await act('/api/totp/disable', { password })) route(); }, 'danger')
-            : button('Turn on', enableTotp, 'primary')))),
-      card('Server power', h('div', { class: 'row' },
-        button('Restart', () => power('restart', 'Restart'), 'danger'), button('Shut down', () => power('shutdown', 'Shut down'), 'danger'),
-        button('Cancel the scheduled shutdown', () => act('/api/power', { action: 'cancel' })))),
-      card('Update Vigie', h('div', { class: 'stack' },
-        h('p', { class: 'muted' }, `Installed version: ${state.me.version}. Choose the new VigieServeur.exe on this PC: the server updates itself (and reverts to the previous version if it fails to start).`),
-        h('div', { class: 'row' }, updateFile, button('Update', update)))));
+    root.append(...nodes([
+      section(T('Apparence', 'Appearance'), h('div', { class: 'stack' }, themePicker(), h('div', { class: 'form' }, field(T('Langue', 'Language'), language)))),
+      section(T('Défense', 'Defence'), h('div', { class: 'stack' }, ban.el, rdp.el, h('div', { class: 'form' }, field(T('Danger à partir duquel bannir', 'Danger level that triggers a ban'), threshold), field(T('Durée du bannissement (heures)', 'Ban length (hours)'), hours), field(T('Mots de passe Windows ratés tolérés', 'Wrong Windows passwords tolerated'), failures)), field(T('Jamais bannies : une adresse ou une plage par ligne', 'Never banned: one address or range per line'), whitelist),
+        saver(b => save({ autoBan: ban.box.checked, rdpProtection: rdp.box.checked, banThreshold: Number(threshold.value), banHours: Number(hours.value), rdpMaxFailures: Number(failures.value), whitelist: lines(whitelist) }, b, !same(lines(whitelist), x.whitelist))))),
+      section(T('Alertes', 'Alerts'), h('div', { class: 'stack' }, h('div', { class: 'form' }, field(T('Webhook Discord', 'Discord webhook'), hook), field(T('Processeur au-dessus de (%)', 'Processor above (%)'), cpu), field(T('Mémoire au-dessus de (%)', 'Memory above (%)'), ram), field(T('Disque au-dessus de (%)', 'Disk above (%)'), disk)), saver(b => save({ discordWebhook: hook.value, cpuAlert: Number(cpu.value), ramAlert: Number(ram.value), diskAlert: Number(disk.value) }, b, !!hook.value)))),
+      section(T('Serveur', 'Server'), h('div', { class: 'stack' }, h('div', { class: 'form' }, field(T('Dossier de XAMPP', 'XAMPP folder'), xampp, x.detected && T(`trouvé tout seul : ${x.detected}`, `found automatically: ${x.detected}`)), field(T('Compte MySQL', 'MySQL account'), user), field(T('Mot de passe MySQL', 'MySQL password'), pass)), field(T('Autres dossiers à gérer et à sauvegarder, un par ligne', 'Other folders to manage and back up, one per line'), extra), ip.el, lan.el,
+        saver(b => { const body = { mySqlUser: user.value, mySqlPassword: pass.value, publicIpCheck: ip.box.checked, lanAutoScan: lan.box.checked }; if (xampp.value !== x.xamppPath) body.xamppPath = xampp.value; if (!same(lines(extra), x.extraRoots)) body.extraRoots = lines(extra); save(body, b, body.xamppPath != null || body.extraRoots); }))),
+      section(T('Accès à Vigie', 'Access to Vigie'), h('div', { class: 'stack' }, h('p', { class: 'muted' }, state.me.account ? T(`Tu es entré avec le compte Windows « ${state.me.account} ». Tu peux aussi créer un mot de passe propre à Vigie : laisse alors le compte vide en te connectant.`, `You signed in with the Windows account "${state.me.account}". You can also create a password just for Vigie: then leave the account empty when signing in.`) : T('Tu es entré avec le mot de passe de Vigie.', 'You signed in with the Vigie password.')),
+        h('div', { class: 'form' }, field(T('Mot de passe actuel', 'Current password'), now), field(T('Nouveau mot de passe de Vigie', 'New Vigie password'), next, T('10 caractères au moins', 'at least 10 characters')), field(T('Encore une fois', 'Once more'), again)),
+        h('div', { class: 'row' }, button(T('Changer le mot de passe', 'Change the password'), async b => { if (next.value !== again.value) return toast(T('Les deux nouveaux mots de passe sont différents.', 'The two new passwords are different.'), 'warn'); if (await act('/api/password', { current: now.value, next: next.value }, b)) now.value = next.value = again.value = ''; })),
+        h('div', { class: 'row' }, status(x.totp ? 'ok' : 'warn', x.totp ? T('Connexion en deux étapes active', 'Two-step sign-in on') : T('Connexion en deux étapes inactive', 'Two-step sign-in off')), x.totp ? button(T('Désactiver', 'Turn off'), async () => { const password = await askPassword(T('Désactiver la connexion en deux étapes', 'Turn off two-step sign-in'), T('Ton mot de passe suffira pour entrer.', 'Your password alone will be enough to sign in.')); if (password && await act('/api/totp/disable', { password })) route(); }) : button(T('Activer', 'Turn on'), twoFactor)))),
+      desktop && section(T('L’app sur ce PC', 'The app on this PC'), h('div', { class: 'stack' }, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: appInfo.autostart, onchange: e => { appInfo.autostart = e.target.checked; desktop.postMessage({ type: 'autostart', on: e.target.checked ? 'yes' : 'no' }); } }), T('Lancer Vigie avec Windows, près de l’horloge', 'Start Vigie with Windows, next to the clock')),
+        h('div', { class: 'row' }, button(T('Adresse du serveur…', 'Server address…'), () => desktop.postMessage({ type: 'settings' })), button(T('Installer sur un autre serveur…', 'Install on another server…'), () => desktop.postMessage({ type: 'install' }), 'quiet')))),
+      section(T('Mettre Vigie à jour', 'Update Vigie'), h('div', { class: 'stack' }, h('p', { class: 'muted' }, T(`Version installée : ${state.me.version}. Choisis le nouveau VigieServeur.exe sur ce PC. S’il ne démarre pas, le serveur remet l’ancien.`, `Installed version: ${state.me.version}. Choose the new VigieServeur.exe on this PC. If it does not start, the server puts the old one back.`)), h('div', { class: 'row' }, file, button(T('Mettre à jour', 'Update'), update, 'primary')), bar))]));
   }
 };

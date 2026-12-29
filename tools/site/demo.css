@@ -1,0 +1,4 @@
+/* Online demo only: says that the data is made up. */
+.demo-note { position: fixed; right: 14px; bottom: 12px; z-index: 5; margin: 0; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 13px; }
+.demo-note a { color: var(--link); }
+.embedded .demo-note { display: none; }

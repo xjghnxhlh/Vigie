@@ -22,8 +22,8 @@ jobs:
       - name: Syntax
         shell: bash
         run: |
-          for f in wwwroot/*.js wwwroot-fr/*.js tools/preview/*.js tools/site/*.js site/*.js; do node --check "$f"; done
-          python -m py_compile tools/*.py
+          for f in wwwroot/*.js tools/preview/*.js tools/site/*.js site/*.js; do node --check "$f"; done
+          python -m py_compile tools/*.py tools/preview/*.py
       - name: Build the patcher
         run: dotnet build tools/patchres -c Release --nologo
       - name: Open every page in a real browser

@@ -1,13 +1,15 @@
-// Online demo: answers the interface's requests inside the browser, with the data of tools/preview/data.js.
-// Loaded before app.js. Nothing is sent anywhere.
+// Online demo: the made-up server of tools/preview/data.js runs inside the browser and answers the interface.
+// Loaded before core.js. Nothing you type or drop here leaves the page.
 'use strict';
-const vigieDemo = createDemo(window.vigieWords);
+const vigieServer = createDemo(vigieLang);
 const vigieFetch = window.fetch.bind(window);
+const vigieWait = ms => new Promise(r => setTimeout(r, ms));
+const vigieAnswer = (method, input, body) => { const url = new URL(input, location.origin); return vigieServer.answer(method, url.pathname, url.searchParams, body); };
 
 window.fetch = async (input, options = {}) => {
-  const url = new URL(typeof input === 'string' ? input : input.url, location.origin);
-  if (!url.pathname.startsWith('/api/')) return vigieFetch(input, options);
-  const { status, body } = vigieDemo.answer(options.method || 'GET', url.pathname, url.searchParams);
+  if (!new URL(input, location.origin).pathname.startsWith('/api/')) return vigieFetch(input, options);
+  const { status, body, wait } = vigieAnswer(options.method || 'GET', input, options.body ? JSON.parse(options.body) : {});
+  await vigieWait(wait);
   return new Response(body, { status, headers: { 'Content-Type': 'application/json' } });
 };
 
@@ -18,13 +20,31 @@ window.EventSource = class extends EventTarget {
     this.readyState = 1;
     let step = 0;
     setTimeout(() => this.onopen?.());
-    this.timer = setInterval(() => this.dispatchEvent(new MessageEvent('tick', { data: vigieDemo.tick(++step) })), 2000);
+    this.timer = setInterval(() => { for (const [type, data] of vigieServer.live(++step)) this.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(data) })); }, 2000);
   }
   close() { this.readyState = 2; clearInterval(this.timer); }
 };
 
-// There is no file to download here.
-const vigieNoDownload = () => toast(vigieText.download);
+// Uploads: the bar fills up, but the file stays in the browser.
+window.XMLHttpRequest = class {
+  upload = {};
+  status = 0;
+  responseText = '';
+  open(method, path) { this.path = path; }
+  setRequestHeader() { }
+  async send() {
+    for (let i = 1; i <= 8; i++) { await vigieWait(90); this.upload.onprogress?.({ lengthComputable: true, loaded: i, total: 8 }); }
+    await vigieWait(700);
+    const { status, body } = vigieAnswer('POST', this.path, {});
+    Object.assign(this, { status, responseText: body });
+    this.onload?.();
+  }
+};
+
+// Inside the home page, the text around the frame already says that the data is made up.
+if (self !== top) document.documentElement.classList.add('embedded');
+
+const vigieNoDownload = () => toast(vigieText.download, 'info');
 document.addEventListener('click', e => {
   if (!e.target.closest?.('a[href^="/api/"]')) return;
   e.preventDefault();

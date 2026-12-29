@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'tools/site/**', 'tools/preview/**', 'wwwroot/**', 'wwwroot-fr/**', 'assets/video.jpg', '.github/workflows/site.yml']
+    paths: ['site/**', 'tools/site/**', 'tools/preview/**', 'wwwroot/**', 'assets/**', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:

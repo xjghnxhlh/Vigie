@@ -3,31 +3,25 @@
   Rebuilds VigieServeur.exe and Vigie.exe with the interface found in "wwwroot".
 
 .DESCRIPTION
-  Starts from released executables and only swaps the embedded interface, the client's offline page
-  and a few colors. The compiled code of the agent is compared before and after: the build stops if
-  anything else changed. The base executables are never modified.
+  Starts from released executables and only swaps the embedded interface and the client's offline page.
+  The compiled code is compared before and after: the build stops if anything else changed.
+  The base executables are never modified.
 
 .EXAMPLE
   .\build.ps1 -Base C:\Downloads\vigie
 
-.EXAMPLE
-  .\build.ps1 -Base C:\Downloads\vigie-fr -Language fr
-
 .PARAMETER Base
-  Folder that contains VigieServeur.exe and Vigie.exe (from a release, 1.2.0 or later).
-.PARAMETER Language
-  "en" (default) or "fr". Must be the language of the release in -Base: the agent and the interface
-  exchange words such as site states.
+  Folder that contains VigieServeur.exe and Vigie.exe (from a release, 2.0.0 or later).
 .PARAMETER Output
   Destination folder ("dist" by default).
 .PARAMETER Version
-  Optional version number to write into both executables, e.g. 1.2.1.
+  Optional version number to write into both executables, e.g. 2.0.1. The client offers to update the
+  server when the VigieServeur.exe next to it has a higher number.
 #>
 param(
   [Parameter(Mandatory)][string]$Base,
   [string]$Output = (Join-Path $PSScriptRoot 'dist'),
-  [string]$Version = '',
-  [ValidateSet('en', 'fr')][string]$Language = 'en'
+  [string]$Version = ''
 )
 $ErrorActionPreference = 'Stop'
 $tools = Join-Path $PSScriptRoot 'tools'
@@ -41,8 +35,9 @@ function Invoke-Tool([string]$Command, [string[]]$Arguments) {
 
 foreach ($exe in 'VigieServeur.exe', 'Vigie.exe') {
   if (-not (Test-Path (Join-Path $Base $exe))) { throw "$exe not found in $Base" }
+  if ([version](Get-Item (Join-Path $Base $exe)).VersionInfo.FileVersion -lt [version]'2.0.0.0') { throw "$exe in $Base is older than 2.0.0" }
 }
-New-Item -ItemType Directory -Force $tmp, $Output | Out-Null
+New-Item -ItemType Directory -Force $tmp, $Output, "$tmp\server-page", "$tmp\client-page" | Out-Null
 try {
   Write-Host '1/4  Building the patcher'
   Invoke-Tool dotnet @('build', (Join-Path $tools 'patchres'), '-c', 'Release', '-o', "$tmp\patchres", '--nologo', '-v', 'q')
@@ -52,30 +47,18 @@ try {
   Write-Host '2/4  Unpacking the executables'
   Invoke-Tool python @('-I', "$tools\extract_bundle.py", "$Base\VigieServeur.exe", "$tmp\server")
   Invoke-Tool python @('-I', "$tools\extract_bundle.py", "$Base\Vigie.exe", "$tmp\client")
+  Copy-Item (Join-Path $PSScriptRoot 'wwwroot') "$tmp\server-page\wwwroot" -Recurse
+  Copy-Item "$tools\client-page\offline.html" "$tmp\client-page\hors-ligne.html"
 
-  $agent = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$tmp\server\VigieServeur.dll"))
-  if (-not $agent.Contains("<html lang=""$Language"">")) { throw "The executables in $Base are not in the requested language ($Language)." }
-
-  Write-Host '3/4  VigieServeur.exe: interface'
-  New-Item -ItemType Directory -Force "$tmp\resources" | Out-Null
-  Copy-Item (Join-Path $PSScriptRoot 'wwwroot') "$tmp\resources\wwwroot" -Recurse
-  $offlinePage = "$tools\client-page\offline.html"
-  if ($Language -ne 'en') {
-    Copy-Item (Join-Path $PSScriptRoot "wwwroot-$Language\*") "$tmp\resources\wwwroot" -Force
-    $offlinePage = "$tools\client-page\offline.$Language.html"
+  $step = 3
+  foreach ($part in @(@('VigieServeur', 'server'), @('Vigie', 'client'))) {
+    $name, $folder = $part
+    Write-Host "$step/4  $name.exe"
+    Invoke-Tool dotnet (@($patch, "$tmp\$folder\$name.dll", "$tmp\$folder-page", "$tmp\$name.dll") + $versionArgs)
+    Invoke-Tool dotnet @($patch, '--verify', "$tmp\$folder\$name.dll", "$tmp\$name.dll")
+    Invoke-Tool python (@('-I', "$tools\rebundle.py", "$Base\$name.exe", "$Output\$name.exe", "$name.dll=$tmp\$name.dll") + $versionArgs)
+    $step++
   }
-  Invoke-Tool dotnet (@($patch, "$tmp\server\VigieServeur.dll", "$tmp\resources", "$tmp\VigieServeur.dll") + $versionArgs)
-  Invoke-Tool dotnet @($patch, '--verify', "$tmp\server\VigieServeur.dll", "$tmp\VigieServeur.dll")
-  Invoke-Tool python (@('-I', "$tools\rebundle.py", "$Base\VigieServeur.exe", "$Output\VigieServeur.exe", "VigieServeur.dll=$tmp\VigieServeur.dll") + $versionArgs)
-
-  Write-Host '4/4  Vigie.exe: offline page and window colors'
-  $form = 'VigiePc.MainForm'
-  Invoke-Tool dotnet (@($patch, "$tmp\client\Vigie.dll", '-', "$tmp\Vigie.dll",
-    '--page', $form, 'ShowOffline', $offlinePage,
-    '--rgb', $form, '.ctor', '0', '243', '243', '243',
-    '--rgb', $form, '.cctor', '0', '243', '243', '243', '--rgb', $form, '.cctor', '1', '26', '26', '26',
-    '--rgb', "$form/DarkColors", '.cctor', '0', '243', '243', '243', '--rgb', "$form/DarkColors", '.cctor', '1', '224', '224', '224') + $versionArgs)
-  Invoke-Tool python (@('-I', "$tools\rebundle.py", "$Base\Vigie.exe", "$Output\Vigie.exe", "Vigie.dll=$tmp\Vigie.dll") + $versionArgs)
 }
 finally {
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue

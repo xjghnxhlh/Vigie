@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.0 — 2026-12-29
+
+Vigie used to show problems. It now deals with them. One download for both languages.
+
+### Added
+- **To fix**: the home page lists what is wrong, with a button for each problem and **Fix everything** for the lot
+- **Orders**: "when a site is down for 3 minutes, restart Apache and notify me". 10 kinds of actions, run by the server
+- **Why?**: follows the whole chain of a broken site and shows the last error it wrote
+- Create a site, publish it by dropping a zip or a folder, go back to an older version, put it under maintenance
+- Look inside a backup and restore only what you need. Repair MySQL databases
+- **Clean-up**: what can go safely, a map of the disk, the biggest files
+- The inspection can close the weaknesses it finds: open phpMyAdmin, readable `.env` files, PHP errors, Apache version…
+- **Logbook**: everything Vigie saw and did, in order
+- **Ask Vigie** (`Ctrl + K`) runs actions, and the icon near the clock can fix, back up and restart
+- The client offers to update the server when a newer `VigieServeur.exe` is next to it
+
+### Changed
+- A new interface, drawn like a sea chart, with day, dusk and night colors that can follow the clock
+- English and French are in the same files. The language follows Windows and can be changed in Settings
+- Every change to Apache is tested first, and undone if Apache refuses it
+- `build.ps1` no longer needs `-Language`
+
+### Removed
+- `wwwroot-fr/` and the separate French release
+
 ## 1.2.0-fr — 2026-12-19
 
 The French version of 1.2.0, with the same features. See the [French documentation](README.fr.md).

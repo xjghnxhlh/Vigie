@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- The picture shown when someone shares the page (1200 x 630). Taken by: node tools/preview/screenshots.js --share -->
+<html><meta charset="utf-8">
+<style>
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: #f3e3b4; color: #13262f; font-family: Bahnschrift, "Segoe UI", sans-serif; }
+  .brand { position: absolute; left: 60px; top: 34px; display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 600; font-stretch: 85%; }
+  h1 { position: absolute; z-index: 1; left: 60px; top: 110px; margin: 0; font-size: 80px; font-stretch: 78%; font-weight: 700; line-height: 1; }
+  p { position: absolute; right: 60px; top: 44px; margin: 0; font-size: 25px; }
+  svg.coast { position: absolute; left: 0; top: 268px; width: 1200px; height: 84px; }
+  .sky { position: absolute; left: 0; top: 352px; width: 1200px; height: 278px; overflow: hidden; background: #f6fbfc; }
+  .under { position: absolute; left: 0; top: 300px; width: 1200px; height: 60px; background: #f6fbfc; }
+  .sky img { position: absolute; width: 1539px; left: -304px; top: -203px; }
+</style>
+<div class="brand"><img src="../../wwwroot/icon.svg" width="54" height="54" alt="">Vigie</div>
+<h1></h1><p></p><div class="under"></div>
+<svg class="coast" viewBox="0 0 1200 84"></svg>
+<div class="sky"><img alt=""></div>
+<script>
+  const fr = location.search === '?fr';
+  document.querySelector('h1').innerHTML = fr ? 'Elle voit ce qui ne va pas<br>sur ton serveur. Et le règle.' : 'It sees what is wrong with<br>your server. Then it fixes it.';
+  document.querySelector('p').textContent = fr ? 'Gratuit, pour Windows + XAMPP' : 'Free, for Windows + XAMPP';
+  document.querySelector('.sky img').src = `../../assets/${fr ? 'fr/' : ''}home-day.webp`;
+  const line = down => { let d = ''; for (let x = 0; x <= 1200; x += 10) d += `${x ? 'L' : 'M'}${x} ${(30 + down + 9 * Math.sin(x / 71) + 6 * Math.sin(x / 29 + 1) + 5 * Math.sin(x / 173 + 2)).toFixed(1)}`; return d; };
+  document.querySelector('.coast').innerHTML = `<path fill="#cde6ef" d="${line(17)}V0H0Z"/><path fill="#f3e3b4" d="${line(0)}V0H0Z"/><path fill="none" stroke="#85733f" stroke-width="2" d="${line(0)}"/>`;
+</script>
+</html>

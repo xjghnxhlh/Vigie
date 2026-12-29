@@ -19,7 +19,7 @@ body:
     id: edition
     attributes:
       label: Version
-      options: ['1.2.0 (EN)', '1.2.0-fr (FR)', Online demo, Built from this repository, Other]
+      options: ['2.0.0', '1.2.0', '1.2.0-fr', Online demo, Built from this repository, Other]
     validations:
       required: true
   - type: input
