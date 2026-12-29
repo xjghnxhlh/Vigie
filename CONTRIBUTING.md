@@ -27,6 +27,15 @@ node tools/preview/screenshots.js --check --fr
 
 Run it without `--check` to refresh the pictures in `assets/`, and with `--fr` for those in `assets/fr/`.
 
+The film of the README and the picture shown when the website is shared (add `--fr` for the French ones). The film needs
+Python with Pillow:
+
+```powershell
+node tools/preview/screenshots.js --film frames
+python tools/preview/film.py frames assets/film.gif 960
+node tools/preview/screenshots.js --share
+```
+
 ## Work on the website
 
 The [website](https://xjghnxhlh.github.io/Vigie/) is in `site/`. It is published when a change reaches `main`, with the
